@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="Tempest Relay">
+  <rect x="1" y="1" width="62" height="62" rx="14" fill="#0F172A" stroke="#38BDF8" stroke-opacity="0.55" stroke-width="1.5"/>
+  <ellipse cx="32" cy="18" rx="17" ry="4.5" fill="none" stroke="#38BDF8" stroke-opacity="0.7" stroke-width="1.6"/>
+  <polyline points="35,15 27,31 34,31 28,48" fill="none" stroke="#E0F2FE" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="32" cy="49" rx="14" ry="4" fill="none" stroke="#38BDF8" stroke-width="1.5"/>
+</svg>

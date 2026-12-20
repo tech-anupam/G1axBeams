@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="166" height="28" viewBox="0 0 166 28">
+  <rect width="166" height="28" rx="6" fill="#0F172A" stroke="#1E293B"/>
+  <rect width="74" height="28" rx="6" fill="#1E293B"/>
+  <text x="37" y="18" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="600" fill="#CBD5E1">SUPPORTS</text>
+  <text x="120" y="18" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="11" font-weight="700" fill="#2DD4BF">MULTIPLAYER</text>
+</svg>

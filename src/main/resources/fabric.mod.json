@@ -1,0 +1,34 @@
+{
+	"schemaVersion": 1,
+	"id": "g1axbeams",
+	"version": "${version}",
+	"name": "G1axBeams",
+	"description": "Orbital superweapons and depth-raymarched atmospheric beam strikes.",
+	"authors": [
+		"G1ax"
+	],
+	"license": "CC0-1.0",
+	"icon": "assets/g1axbeams/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"dev.g1ax.G1axbeams"
+		],
+		"client": [
+			"dev.g1ax.client.G1axBeamsClient"
+		]
+	},
+	"mixins": [
+		"g1axbeams.mixins.json",
+		{
+			"config": "g1axbeams.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~1.21.11",
+		"java": ">=21",
+		"fabric-api": "*"
+	}
+}

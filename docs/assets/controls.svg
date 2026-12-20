@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 128" width="960" height="128" role="img" aria-label="How to fire">
+  <rect x="0.75" y="0.75" width="958.5" height="126.5" rx="14" fill="#0B1120" stroke="#1E293B" stroke-width="1.5"/>
+
+  <g transform="translate(36, 26)">
+    <rect width="268" height="76" rx="10" fill="#111827" stroke="#1F2937" stroke-width="1"/>
+    <circle cx="34" cy="38" r="18" fill="#1E293B" stroke="#F97316" stroke-width="1.5"/>
+    <text x="34" y="43" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700" fill="#F97316">01</text>
+    <text x="66" y="34" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Hold Right-Click</text>
+    <text x="66" y="54" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" fill="#94A3B8">Opens the aiming view</text>
+  </g>
+
+  <path d="M318 64 H336 M330 58 L336 64 L330 70" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g transform="translate(346, 26)">
+    <rect width="268" height="76" rx="10" fill="#111827" stroke="#1F2937" stroke-width="1"/>
+    <circle cx="34" cy="38" r="18" fill="#1E293B" stroke="#38BDF8" stroke-width="1.5"/>
+    <text x="34" y="43" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700" fill="#38BDF8">02</text>
+    <text x="66" y="34" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Pick Your Target</text>
+    <text x="66" y="54" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" fill="#94A3B8">Center the lock ring on a block</text>
+  </g>
+
+  <path d="M628 64 H646 M640 58 L646 64 L640 70" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <g transform="translate(656, 26)">
+    <rect width="268" height="76" rx="10" fill="#111827" stroke="#1F2937" stroke-width="1"/>
+    <circle cx="34" cy="38" r="18" fill="#1E293B" stroke="#FDE047" stroke-width="1.5"/>
+    <text x="34" y="43" text-anchor="middle" font-family="Segoe UI, system-ui, sans-serif" font-size="13" font-weight="700" fill="#FDE047">03</text>
+    <text x="66" y="34" font-family="Segoe UI, system-ui, sans-serif" font-size="15" font-weight="700" fill="#F8FAFC">Left-Click to Fire</text>
+    <text x="66" y="54" font-family="Segoe UI, system-ui, sans-serif" font-size="12.5" fill="#94A3B8">Release right-click to cancel</text>
+  </g>
+</svg>

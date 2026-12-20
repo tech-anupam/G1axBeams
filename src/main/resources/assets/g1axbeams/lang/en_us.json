@@ -1,0 +1,19 @@
+{
+	"item.g1axbeams.starfall_designator": "Starfall Designator",
+	"item.g1axbeams.event_horizon_lens": "Event Horizon Lens",
+	"item.g1axbeams.helios_lance": "Helios Lance",
+	"item.g1axbeams.chrono_spire": "Chrono Spire",
+	"item.g1axbeams.tempest_relay": "Tempest Relay",
+	"itemGroup.g1axbeams.weapons": "G1axBeams",
+	"tooltip.g1axbeams.starfall_designator": "Orbital planet-lock meteorite strike",
+	"tooltip.g1axbeams.event_horizon_lens": "Gravitational lensing singularity collapse",
+	"tooltip.g1axbeams.helios_lance": "Twin-helix solar prism orbital beam",
+	"tooltip.g1axbeams.chrono_spire": "Temporal stasis dome and shatter nova",
+	"tooltip.g1axbeams.tempest_relay": "Five-vector orbital lightning barrage",
+	"tooltip.g1axbeams.controls": "Hold Right-Click to aim, Left-Click to fire",
+	"death.attack.g1axbeams.starfall": "%1$s was erased by a falling star",
+	"death.attack.g1axbeams.singularity": "%1$s collapsed beyond the event horizon",
+	"death.attack.g1axbeams.helios": "%1$s was vaporized by Helios fire",
+	"death.attack.g1axbeams.chrono": "%1$s shattered between seconds",
+	"death.attack.g1axbeams.tempest": "%1$s was unmade by an orbital storm"
+}

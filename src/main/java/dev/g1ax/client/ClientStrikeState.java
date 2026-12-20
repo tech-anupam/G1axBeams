@@ -1,0 +1,451 @@
+package dev.g1ax.client;
+
+import dev.g1ax.StrikeType;
+import dev.g1ax.item.BeamDesignatorItem;
+import dev.g1ax.strike.ActiveStrike;
+import net.minecraft.client.MinecraftClient;
+import net.minecraft.particle.ParticleTypes;
+import net.minecraft.registry.RegistryKey;
+import net.minecraft.util.hit.BlockHitResult;
+import net.minecraft.util.hit.EntityHitResult;
+import net.minecraft.util.hit.HitResult;
+import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Vec3d;
+import net.minecraft.world.World;
+
+import java.util.Iterator;
+import java.util.List;
+import java.util.concurrent.CopyOnWriteArrayList;
+
+public final class ClientStrikeState {
+	public static final class ClientStrike {
+		public final int uid;
+		public final StrikeType type;
+		public final BlockPos origin;
+		public final RegistryKey<World> dimension;
+		public final long seed;
+		public int ageTicks;
+		public boolean impactTriggered;
+		public int tempestMask;
+
+		public ClientStrike(int uid, StrikeType type, BlockPos origin, RegistryKey<World> dimension, long seed) {
+			this.uid = uid;
+			this.type = type;
+			this.origin = origin;
+			this.dimension = dimension;
+			this.seed = seed;
+		}
+	}
+
+	private static final List<ClientStrike> STRIKES = new CopyOnWriteArrayList<>();
+	private static int aimTicks = 0;
+	private static StrikeType aimType = StrikeType.STARFALL;
+	private static boolean aiming = false;
+	private static boolean aimHit = false;
+	private static BlockPos aimBlock = BlockPos.ORIGIN;
+	private static float trauma = 0.0f;
+	private static float flash = 0.0f;
+	private static float impactFrame = 0.0f;
+	private static float chroma = 0.0f;
+	private static float fovKick = 0.0f;
+	private static float cinemaBars = 0.0f;
+	private static int fireCooldown = 0;
+	private static long globalTick = 0;
+
+	public static void addStrike(int uid, StrikeType type, BlockPos pos, RegistryKey<World> dim, long seed) {
+		STRIKES.add(new ClientStrike(uid, type, pos.toImmutable(), dim, seed));
+	}
+
+	public static void clear() {
+		STRIKES.clear();
+		trauma = 0.0f;
+		flash = 0.0f;
+		impactFrame = 0.0f;
+		chroma = 0.0f;
+		fovKick = 0.0f;
+		cinemaBars = 0.0f;
+	}
+
+	public static void onLocalFire(StrikeType type, BlockPos pos) {
+		fireCooldown = 12;
+		trauma = Math.min(1.0f, trauma + 0.35f);
+		fovKick += 10.0f;
+	}
+
+	public static boolean canFire() {
+		return fireCooldown <= 0;
+	}
+
+	public static void tick(MinecraftClient client) {
+		globalTick++;
+		if (fireCooldown > 0) {
+			fireCooldown--;
+		}
+		if (client.world == null || client.player == null) {
+			clear();
+			aiming = false;
+			aimTicks = 0;
+			return;
+		}
+
+		boolean isAimItem = client.player.isUsingItem() && client.player.getActiveItem().getItem() instanceof BeamDesignatorItem;
+		if (isAimItem) {
+			BeamDesignatorItem item = (BeamDesignatorItem) client.player.getActiveItem().getItem();
+			if (!aiming || aimType != item.getStrikeType()) {
+				aimTicks = 0;
+				aimType = item.getStrikeType();
+			}
+			aiming = true;
+			aimTicks++;
+			updateAimRaycast(client, 1.0f);
+			if (aimHit) {
+				spawnAimParticles(client);
+			}
+		} else {
+			aiming = false;
+			aimTicks = 0;
+			aimHit = false;
+		}
+
+		trauma = Math.max(0.0f, trauma - 0.03f);
+		flash = Math.max(0.0f, flash - 0.19f);
+		impactFrame = Math.max(0.0f, impactFrame - 0.52f);
+		chroma = Math.max(0.0f, chroma - 0.0028f);
+		fovKick *= 0.87f;
+
+		RegistryKey<World> currentDim = client.world.getRegistryKey();
+		Vec3d playerPos = client.player.getEntityPos();
+		boolean anyCinema = false;
+		Iterator<ClientStrike> it = STRIKES.iterator();
+		while (it.hasNext()) {
+			ClientStrike s = it.next();
+			if (s.dimension != currentDim) {
+				STRIKES.remove(s);
+				continue;
+			}
+			s.ageTicks++;
+			double dist = playerPos.distanceTo(Vec3d.ofCenter(s.origin));
+			if (dist < 240.0 && s.ageTicks < s.type.durationTicks * 0.92f) {
+				anyCinema = true;
+			}
+			float distScale = (float) Math.max(0.35, Math.min(1.0, 110.0 / Math.max(dist, 22.0)));
+
+			spawnStrikeParticles(client, s);
+
+			if (!s.impactTriggered && s.ageTicks >= s.type.impactTick) {
+				s.impactTriggered = true;
+				flash = Math.max(flash, 0.72f * distScale);
+				impactFrame = 1.0f;
+				chroma = Math.max(chroma, 0.038f * distScale);
+				trauma = Math.min(1.0f, trauma + 1.0f * distScale);
+				fovKick = Math.min(28.0f, fovKick + 22.0f * distScale);
+				spawnImpactBurst(client, s);
+			}
+
+			if (s.type == StrikeType.TEMPEST) {
+				int[] hits = {40, 62, 84, 106, 128};
+				for (int i = 0; i < hits.length; i++) {
+					if (s.ageTicks >= hits[i] && (s.tempestMask & (1 << i)) == 0) {
+						s.tempestMask |= (1 << i);
+						flash = Math.max(flash, 0.55f * distScale);
+						chroma = Math.max(chroma, 0.025f * distScale);
+						trauma = Math.min(1.0f, trauma + 0.65f * distScale);
+						fovKick = Math.min(22.0f, fovKick + 10.0f * distScale);
+						spawnTempestBurst(client, s, i);
+					}
+				}
+			}
+
+			if (s.ageTicks >= s.type.durationTicks) {
+				STRIKES.remove(s);
+			}
+		}
+
+		float barTarget = anyCinema ? 1.0f : 0.0f;
+		cinemaBars += (barTarget - cinemaBars) * 0.22f;
+	}
+
+	private static void spawnAimParticles(MinecraftClient client) {
+		if (client.world == null) {
+			return;
+		}
+		double cx = aimBlock.getX() + 0.5;
+		double cy = aimBlock.getY() + 1.0;
+		double cz = aimBlock.getZ() + 0.5;
+		double t = globalTick * 0.25;
+		switch (aimType) {
+			case STARFALL -> {
+				for (int i = 0; i < 6; i++) {
+					double a = t + i * 1.047197;
+					double r = 7.0 + Math.sin(t * 1.8) * 2.5;
+					client.world.addParticleClient(ParticleTypes.FLAME, cx + Math.cos(a) * r, cy + 0.3, cz + Math.sin(a) * r, 0.0, 0.22, 0.0);
+				}
+				client.world.addParticleClient(ParticleTypes.LAVA, cx, cy + 0.8, cz, 0.0, 0.25, 0.0);
+				client.world.addParticleClient(ParticleTypes.CAMPFIRE_COSY_SMOKE, cx, cy + 1.0, cz, 0.0, 0.2, 0.0);
+			}
+			case SINGULARITY -> {
+				for (int i = 0; i < 8; i++) {
+					double a = t * 1.9 + i * 0.785398;
+					double r = 11.0;
+					double x = cx + Math.cos(a) * r;
+					double z = cz + Math.sin(a) * r;
+					client.world.addParticleClient(ParticleTypes.REVERSE_PORTAL, x, cy + 3.0, z, (cx - x) * 0.1, 0.05, (cz - z) * 0.1);
+					client.world.addParticleClient(ParticleTypes.PORTAL, x, cy + 1.5, z, (cx - x) * 0.08, 0.1, (cz - z) * 0.08);
+				}
+			}
+			case HELIOS -> {
+				for (int i = 0; i < 6; i++) {
+					double a = t * 1.1 + i * 1.047197;
+					double r = 14.0;
+					client.world.addParticleClient(ParticleTypes.END_ROD, cx + Math.cos(a) * r, cy + 0.5 + (globalTick % 18) * 0.65, cz + Math.sin(a) * r, 0.0, 0.25, 0.0);
+					client.world.addParticleClient(ParticleTypes.FLAME, cx + Math.cos(a) * r, cy + 0.5, cz + Math.sin(a) * r, 0.0, 0.3, 0.0);
+				}
+			}
+			case CHRONO -> {
+				for (int i = 0; i < 6; i++) {
+					double a = t * 0.8 + i * 1.047197;
+					double r = 12.0;
+					client.world.addParticleClient(ParticleTypes.SOUL_FIRE_FLAME, cx + Math.cos(a) * r, cy + 1.8 + Math.sin(a + t) * 1.6, cz + Math.sin(a) * r, 0.0, 0.0, 0.0);
+					client.world.addParticleClient(ParticleTypes.SNOWFLAKE, cx + Math.cos(a + 0.5) * (r * 0.65), cy + 2.8, cz + Math.sin(a + 0.5) * (r * 0.65), 0.0, 0.0, 0.0);
+				}
+			}
+			case TEMPEST -> {
+				for (int i = 0; i < 5; i++) {
+					double sx = cx + tempestOffsetX(42L, i);
+					double sz = cz + tempestOffsetZ(42L, i);
+					client.world.addParticleClient(ParticleTypes.ELECTRIC_SPARK, sx, cy + 0.8 + (globalTick % 8) * 0.45, sz, 0.0, 0.22, 0.0);
+				}
+			}
+		}
+	}
+
+	private static void spawnStrikeParticles(MinecraftClient client, ClientStrike s) {
+		if (client.world == null) {
+			return;
+		}
+		double cx = s.origin.getX() + 0.5;
+		double cy = s.origin.getY() + 0.5;
+		double cz = s.origin.getZ() + 0.5;
+		float t = s.ageTicks / 20.0f;
+		float imp = s.type.impactTick / 20.0f;
+		switch (s.type) {
+			case STARFALL -> {
+				if (t < imp) {
+					float fallT = Math.max(0.0f, Math.min(1.0f, (t - 0.1f) / Math.max(imp - 0.1f, 0.1f)));
+					float p = (float) Math.pow(fallT, 1.35);
+					double mx = cx + 54.0 * (1.0 - p);
+					double my = cy + 132.0 * (1.0 - p) + 2.0 * p;
+					double mz = cz - 36.0 * (1.0 - p);
+					for (int i = 0; i < 18; i++) {
+						double ox = (client.world.random.nextDouble() - 0.5) * 9.0;
+						double oy = (client.world.random.nextDouble() - 0.5) * 9.0;
+						double oz = (client.world.random.nextDouble() - 0.5) * 9.0;
+						client.world.addParticleClient(i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, mx + ox, my + oy, mz + oz, 0.15, 0.35, -0.1);
+						if (i % 2 == 0) {
+							client.world.addParticleClient(ParticleTypes.CAMPFIRE_COSY_SMOKE, mx + ox * 1.4, my + oy * 1.4, mz + oz * 1.4, 0.08, 0.18, -0.05);
+						}
+					}
+				} else {
+					for (int i = 0; i < 14; i++) {
+						double a = client.world.random.nextDouble() * Math.PI * 2.0;
+						double r = client.world.random.nextDouble() * 18.0;
+						client.world.addParticleClient(i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.CAMPFIRE_COSY_SMOKE, cx + Math.cos(a) * r, cy + 2.0 + client.world.random.nextDouble() * 14.0, cz + Math.sin(a) * r, Math.cos(a) * 0.25, 0.45, Math.sin(a) * 0.25);
+					}
+				}
+			}
+			case SINGULARITY -> {
+				double coreY = cy + 11.0;
+				if (t < imp) {
+					float prog = t / Math.max(imp, 0.1f);
+					for (int i = 0; i < 20; i++) {
+						double a = t * 5.0 + i * (Math.PI * 2.0 / 20.0);
+						double r = 24.0 * (1.0 - prog * 0.55) + (i % 3) * 3.0;
+						double px = cx + Math.cos(a) * r;
+						double py = coreY + Math.sin(a * 2.0 + t * 3.0) * 6.0;
+						double pz = cz + Math.sin(a) * r;
+						client.world.addParticleClient(i % 3 == 0 ? ParticleTypes.END_ROD : ParticleTypes.REVERSE_PORTAL, px, py, pz, (cx - px) * 0.14, (coreY - py) * 0.14, (cz - pz) * 0.14);
+					}
+				}
+			}
+			case HELIOS -> {
+				if (t < imp) {
+					float prog = t / Math.max(imp, 0.1f);
+					double r = s.type.radius * (1.0 - prog * 0.65);
+					for (int i = 0; i < 12; i++) {
+						double a = Math.pow(prog, 2.2) * 14.0 + i * (Math.PI / 6.0);
+						double px = cx + Math.cos(a) * r;
+						double pz = cz + Math.sin(a) * r;
+						client.world.addParticleClient(i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.FLAME, px, cy + 1.0 + client.world.random.nextDouble() * 34.0, pz, 0.0, 0.35, 0.0);
+					}
+				} else {
+					for (int i = 0; i < 16; i++) {
+						double a = t * 10.0 + i * 0.39;
+						double r = 6.0 + client.world.random.nextDouble() * 4.0;
+						client.world.addParticleClient(i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.FLAME, cx + Math.cos(a) * r, cy + client.world.random.nextDouble() * 55.0, cz + Math.sin(a) * r, 0.0, 0.55, 0.0);
+					}
+				}
+			}
+			case CHRONO -> {
+				if (t < imp) {
+					for (int i = 0; i < 16; i++) {
+						double theta = client.world.random.nextDouble() * Math.PI * 2.0;
+						double phi = client.world.random.nextDouble() * Math.PI * 0.5;
+						double r = s.type.radius;
+						double px = cx + Math.cos(theta) * Math.sin(phi) * r;
+						double py = cy + Math.cos(phi) * r;
+						double pz = cz + Math.sin(theta) * Math.sin(phi) * r;
+						client.world.addParticleClient(i % 2 == 0 ? ParticleTypes.SOUL_FIRE_FLAME : ParticleTypes.SNOWFLAKE, px, py, pz, 0.0, 0.0, 0.0);
+					}
+				}
+			}
+			case TEMPEST -> {
+				for (int i = 0; i < 12; i++) {
+					double a = t * 4.0 + i * (Math.PI / 6.0);
+					client.world.addParticleClient(ParticleTypes.ELECTRIC_SPARK, cx + Math.cos(a) * 24.0, cy + 48.0, cz + Math.sin(a) * 24.0, 0.0, -0.35, 0.0);
+				}
+			}
+		}
+	}
+
+	private static void spawnImpactBurst(MinecraftClient client, ClientStrike s) {
+		if (client.world == null) {
+			return;
+		}
+		double cx = s.origin.getX() + 0.5;
+		double cy = s.origin.getY() + 2.0;
+		double cz = s.origin.getZ() + 0.5;
+		for (int i = 0; i < 90; i++) {
+			double a = client.world.random.nextDouble() * Math.PI * 2.0;
+			double sp = 0.6 + client.world.random.nextDouble() * 1.9;
+			double vy = 0.3 + client.world.random.nextDouble() * 1.4;
+			var pt = switch (s.type) {
+				case STARFALL -> i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME;
+				case SINGULARITY -> i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.REVERSE_PORTAL;
+				case HELIOS -> i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.FLAME;
+				case CHRONO -> i % 2 == 0 ? ParticleTypes.SNOWFLAKE : ParticleTypes.SOUL_FIRE_FLAME;
+				case TEMPEST -> ParticleTypes.ELECTRIC_SPARK;
+			};
+			client.world.addParticleClient(pt, cx, cy + (s.type == StrikeType.SINGULARITY ? 9.0 : 0.0), cz, Math.cos(a) * sp, vy, Math.sin(a) * sp);
+		}
+	}
+
+	private static void spawnTempestBurst(MinecraftClient client, ClientStrike s, int index) {
+		if (client.world == null) {
+			return;
+		}
+		double sx = s.origin.getX() + 0.5 + tempestOffsetX(s.seed, index);
+		double sy = s.origin.getY() + 1.0;
+		double sz = s.origin.getZ() + 0.5 + tempestOffsetZ(s.seed, index);
+		for (int i = 0; i < 55; i++) {
+			double a = client.world.random.nextDouble() * Math.PI * 2.0;
+			double sp = 0.4 + client.world.random.nextDouble() * 1.4;
+			client.world.addParticleClient(ParticleTypes.ELECTRIC_SPARK, sx, sy + client.world.random.nextDouble() * 6.0, sz, Math.cos(a) * sp, 0.45 + client.world.random.nextDouble(), Math.sin(a) * sp);
+		}
+	}
+
+	public static void updateAimRaycast(MinecraftClient client, float tickDelta) {
+		if (client.player == null) {
+			aimHit = false;
+			return;
+		}
+		HitResult hr = client.player.raycast(260.0, tickDelta, false);
+		if (hr instanceof BlockHitResult bhr && hr.getType() == HitResult.Type.BLOCK) {
+			aimHit = true;
+			aimBlock = bhr.getBlockPos();
+		} else if (hr instanceof EntityHitResult ehr && hr.getType() == HitResult.Type.ENTITY) {
+			aimHit = true;
+			aimBlock = ehr.getEntity().getBlockPos();
+		} else {
+			aimHit = false;
+		}
+	}
+
+	public static boolean isAiming() {
+		return aiming;
+	}
+
+	public static StrikeType getAimType() {
+		return aimType;
+	}
+
+	public static float getAimTime(float tickDelta) {
+		return (aimTicks + tickDelta) / 20.0f;
+	}
+
+	public static boolean isAimHit() {
+		return aimHit;
+	}
+
+	public static BlockPos getAimBlock() {
+		return aimBlock;
+	}
+
+	public static ClientStrike getPrimaryStrike(RegistryKey<World> dim) {
+		ClientStrike latest = null;
+		for (ClientStrike s : STRIKES) {
+			if (s.dimension == dim) {
+				latest = s;
+			}
+		}
+		return latest;
+	}
+
+	public static float getShakeAmount() {
+		return trauma * trauma;
+	}
+
+	public static float getFlash() {
+		return flash;
+	}
+
+	public static float getImpactFrame() {
+		return impactFrame;
+	}
+
+	public static float getCinemaBars() {
+		return cinemaBars;
+	}
+
+	public static float getChroma() {
+		return chroma;
+	}
+
+	public static float getFovOffset(float tickDelta) {
+		MinecraftClient client = MinecraftClient.getInstance();
+		if (client.world != null) {
+			ClientStrike s = getPrimaryStrike(client.world.getRegistryKey());
+			if (s != null) {
+				float st = (s.ageTicks + tickDelta) / 20.0f;
+				float imp = s.type.impactTick / 20.0f;
+				float dur = s.type.durationTicks / 20.0f;
+				if (st < dur * 0.92f) {
+					if (st < imp * 0.3f) {
+						return 12.0f + fovKick;
+					} else if (st < imp * 0.72f) {
+						return -10.0f + fovKick;
+					} else if (st < imp + 1.0f) {
+						return -16.0f + fovKick;
+					}
+					return 16.0f + fovKick;
+				}
+			}
+		}
+		float aimFov = aiming ? (aimType == StrikeType.STARFALL ? 12.0f : -8.0f) : 0.0f;
+		return aimFov + fovKick;
+	}
+
+	public static float getGlobalTime(float tickDelta) {
+		return (globalTick + tickDelta) / 20.0f;
+	}
+
+	public static float tempestOffsetX(long seed, int index) {
+		return ActiveStrike.tempestOffsetXf(seed, index);
+	}
+
+	public static float tempestOffsetZ(long seed, int index) {
+		return ActiveStrike.tempestOffsetZf(seed, index);
+	}
+
+	private ClientStrikeState() {
+	}
+}
