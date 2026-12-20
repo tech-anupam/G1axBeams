@@ -107,6 +107,8 @@ public final class StrikeManager {
 			case HELIOS -> world.playSound(null, x, y, z, SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, SoundCategory.AMBIENT, 6.0f, 0.6f);
 			case CHRONO -> world.playSound(null, x, y, z, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, SoundCategory.AMBIENT, 6.0f, 0.65f);
 			case TEMPEST -> world.playSound(null, x, y, z, SoundEvents.ITEM_TRIDENT_THUNDER.value(), SoundCategory.WEATHER, 6.0f, 0.7f);
+			case ADAPTATION -> world.playSound(null, x, y, z, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.AMBIENT, 7.0f, 0.6f);
+			case TUNNEL -> world.playSound(null, x, y, z, SoundEvents.ITEM_ELYTRA_FLYING, SoundCategory.AMBIENT, 7.0f, 0.75f);
 		}
 	}
 
@@ -118,6 +120,8 @@ public final class StrikeManager {
 			case HELIOS -> tickHelios(world, strike, center, age);
 			case CHRONO -> tickChrono(world, strike, center, age);
 			case TEMPEST -> tickTempest(world, strike, center, age);
+			case ADAPTATION -> tickAdaptation(world, strike, center, age);
+			case TUNNEL -> tickTunnel(world, strike, center, age);
 		}
 	}
 
@@ -292,6 +296,119 @@ public final class StrikeManager {
 		}
 	}
 
+	private static void tickAdaptation(ServerWorld world, ActiveStrike strike, Vec3d center, int age) {
+		int[] clicks = {20, 36, 52, 68, 84, 96};
+		for (int i = 0; i < clicks.length; i++) {
+			if (age >= clicks[i] && (strike.subStrikeMask & (1 << i)) == 0) {
+				strike.subStrikeMask |= (1 << i);
+				world.playSound(null, center.x, center.y + 18.0, center.z, SoundEvents.BLOCK_ANVIL_PLACE, SoundCategory.BLOCKS, 9.0f, 0.55f + i * 0.08f);
+				world.playSound(null, center.x, center.y + 18.0, center.z, SoundEvents.BLOCK_BELL_RESONATE, SoundCategory.AMBIENT, 7.0f, 0.75f + i * 0.07f);
+				world.spawnParticles(ParticleTypes.END_ROD, center.x, center.y + 24.0, center.z, 24, 16.0, 2.0, 16.0, 0.12);
+			}
+		}
+		if (!strike.impactDone && age >= strike.type.impactTick) {
+			strike.impactDone = true;
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.BLOCKS, 10.0f, 0.45f);
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.BLOCKS, 10.0f, 0.35f);
+			world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 4.0, center.z, 18, 14.0, 4.0, 14.0, 0.0);
+			world.spawnParticles(ParticleTypes.END_ROD, center.x, center.y + 12.0, center.z, 140, 18.0, 12.0, 18.0, 0.55);
+			applyBlastDamage(world, strike, center, strike.type.radius + 8, 1500.0f, 3.0, 1.35);
+			if (destructive) {
+				carveAdaptationWheel(world, strike);
+			}
+		}
+	}
+
+	private static void tickTunnel(ServerWorld world, ActiveStrike strike, Vec3d center, int age) {
+		int imp = strike.type.impactTick;
+		int drillEnd = imp + 96;
+		int variant = Math.floorMod((int) (strike.seed ^ (strike.seed >>> 32)), 3);
+		double yawBase = variant * 2.0943951;
+		double bx = Math.cos(yawBase);
+		double bz = Math.sin(yawBase);
+		if (age == imp) {
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.BLOCKS, 9.0f, 0.55f);
+			world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 1.0, center.z, 8, 4.0, 2.0, 4.0, 0.0);
+			applyBlastDamage(world, strike, center, 16.0, 700.0f, 2.0, 1.0);
+		}
+		if (age >= imp && age <= drillEnd && destructive) {
+			double dp = (age - imp) / 96.0;
+			int minY = world.getBottomY() + 1;
+			double tx = center.x - bx * dp * 28.0;
+			double ty = Math.max(minY + 3, center.y - dp * Math.max(center.y - minY, 64.0));
+			double tz = center.z - bz * dp * 28.0;
+			BlockPos bore = BlockPos.ofFloored(tx, ty, tz);
+			int br = 4;
+			for (int dx = -br; dx <= br; dx++) {
+				for (int dy = -br; dy <= br; dy++) {
+					for (int dz = -br; dz <= br; dz++) {
+						double d2 = dx * dx + dy * dy + dz * dz;
+						if (d2 > br * br) {
+							continue;
+						}
+						BlockPos p = bore.add(dx, dy, dz);
+						if (p.getY() <= minY || world.getBlockState(p).isOf(Blocks.BEDROCK)) {
+							continue;
+						}
+						if (d2 >= (br - 1) * (br - 1)) {
+							Block mat = ((dx + dy + dz) & 3) == 0 ? Blocks.MAGMA_BLOCK : ((dy & 1) == 0 ? Blocks.OBSIDIAN : Blocks.GLOWSTONE);
+							world.setBlockState(p, mat.getDefaultState(), Block.NOTIFY_LISTENERS);
+						} else {
+							if (age % 6 == 0 && dx == 0 && dy == 2 && dz == 0) {
+								BlockState s = world.getBlockState(p);
+								if (!s.isAir()) {
+									FallingBlockEntity fb = FallingBlockEntity.spawnFromBlock(world, p, s);
+									fb.dropItem = false;
+									fb.setVelocity(bx * 0.6, 1.0, bz * 0.6);
+									fb.velocityDirty = true;
+								}
+							} else {
+								world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+							}
+						}
+					}
+				}
+			}
+			if (age % 8 == 0) {
+				world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.BLOCKS, 6.0f, 0.7f + (float) dp * 0.4f);
+				world.spawnParticles(ParticleTypes.LAVA, tx, ty, tz, 18, 2.5, 2.5, 2.5, 0.35);
+			}
+		}
+		if (!strike.impactDone && age >= drillEnd) {
+			strike.impactDone = true;
+			int minY = world.getBottomY() + 1;
+			double ex = center.x - bx * 28.0;
+			double ey = Math.max(minY + 6, center.y - Math.max(center.y - minY, 64.0));
+			double ez = center.z - bz * 28.0;
+			Vec3d endPos = new Vec3d(ex, ey, ez);
+			world.playSound(null, ex, ey, ez, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.BLOCKS, 10.0f, 0.45f);
+			applyBlastDamage(world, strike, endPos, 24.0, 1200.0f, 2.8, 1.2);
+			if (destructive) {
+				BlockPos chamber = BlockPos.ofFloored(ex, ey, ez);
+				int cr = 12;
+				for (int dx = -cr; dx <= cr; dx++) {
+					for (int dy = -cr; dy <= cr; dy++) {
+						for (int dz = -cr; dz <= cr; dz++) {
+							double d2 = dx * dx + dy * dy + dz * dz;
+							if (d2 > cr * cr) {
+								continue;
+							}
+							BlockPos p = chamber.add(dx, dy, dz);
+							if (p.getY() <= minY || world.getBlockState(p).isOf(Blocks.BEDROCK)) {
+								continue;
+							}
+							if (d2 >= (cr - 1.2) * (cr - 1.2)) {
+								world.setBlockState(p, ((dx + dz) % 3 == 0 ? Blocks.GLOWSTONE : Blocks.CRYING_OBSIDIAN).getDefaultState(), Block.NOTIFY_LISTENERS);
+							} else {
+								world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+							}
+						}
+					}
+				}
+			}
+		}
+	}
+
 	private static void releaseFrozen(ServerWorld world, ActiveStrike strike) {
 		for (UUID id : strike.frozenEntities) {
 			Entity entity = world.getEntity(id);
@@ -347,8 +464,8 @@ public final class StrikeManager {
 					continue;
 				}
 				double norm = d / r;
-				int bowlDepth = (int) Math.round((1.0 - norm * norm) * 14.0);
-				int top = o.getY() + 12;
+				int bowlDepth = (int) Math.round((1.0 - norm * norm) * (o.getY() - minY));
+				int top = o.getY() + 14;
 				int floorY = Math.max(minY, o.getY() - bowlDepth);
 				for (int y = top; y > floorY; y--) {
 					BlockPos p = new BlockPos(o.getX() + dx, y, o.getZ() + dz);
@@ -386,8 +503,8 @@ public final class StrikeManager {
 				}
 			}
 		}
-		BlockPos core = new BlockPos(o.getX(), Math.max(minY + 6, o.getY() - 5), o.getZ());
-		int mr = 6;
+		BlockPos core = new BlockPos(o.getX(), Math.max(minY + 12, o.getY() - 18), o.getZ());
+		int mr = 10;
 		for (int dx = -mr; dx <= mr; dx++) {
 			for (int dy = -mr; dy <= mr; dy++) {
 				for (int dz = -mr; dz <= mr; dz++) {
@@ -408,14 +525,23 @@ public final class StrikeManager {
 
 	private static void carveSingularityCrater(ServerWorld world, ActiveStrike strike, Vec3d core) {
 		BlockPos c = BlockPos.ofFloored(core);
-		int r = 19;
-		int minY = world.getBottomY() + 1;
+		int r = 30;
+		int bottomVoid = world.getBottomY();
 		Random rand = new Random(strike.seed);
+		for (int dx = -r; dx <= r; dx++) {
+			for (int dz = -r; dz <= r; dz++) {
+				if (dx * dx + dz * dz <= 196) {
+					for (int y = oY(c); y >= bottomVoid; y--) {
+						world.setBlockState(new BlockPos(c.getX() + dx, y, c.getZ() + dz), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+					}
+				}
+			}
+		}
 		for (int dx = -r; dx <= r; dx++) {
 			for (int dy = -r; dy <= r; dy++) {
 				for (int dz = -r; dz <= r; dz++) {
 					int y = c.getY() + dy;
-					if (y <= minY) {
+					if (y < bottomVoid) {
 						continue;
 					}
 					double d = Math.sqrt(dx * dx + dy * dy + dz * dz);
@@ -424,10 +550,10 @@ public final class StrikeManager {
 					}
 					BlockPos p = new BlockPos(c.getX() + dx, y, c.getZ() + dz);
 					BlockState state = world.getBlockState(p);
-					if (state.isAir() || state.isOf(Blocks.BEDROCK)) {
+					if (state.isAir()) {
 						continue;
 					}
-					if (d >= r - 1.2) {
+					if (d >= r - 1.4 && y > bottomVoid + 2) {
 						float f = rand.nextFloat();
 						Block shell = f < 0.45 ? Blocks.OBSIDIAN : f < 0.8 ? Blocks.CRYING_OBSIDIAN : Blocks.AMETHYST_BLOCK;
 						world.setBlockState(p, shell.getDefaultState(), Block.NOTIFY_LISTENERS);
@@ -456,7 +582,7 @@ public final class StrikeManager {
 			int sy = (int) Math.round((rand.nextDouble() - 0.5) * 6.0);
 			int sz = (int) Math.round(Math.sin(a) * rad);
 			BlockPos sp = c.add(sx, sy, sz);
-			if (sp.getY() > minY && !world.getBlockState(sp).isOf(Blocks.BEDROCK)) {
+			if (sp.getY() > bottomVoid && !world.getBlockState(sp).isOf(Blocks.BEDROCK)) {
 				world.setBlockState(sp, (i % 2 == 0 ? Blocks.AMETHYST_BLOCK : Blocks.CRYING_OBSIDIAN).getDefaultState(), Block.NOTIFY_LISTENERS);
 			}
 		}
@@ -502,13 +628,16 @@ public final class StrikeManager {
 				}
 			}
 		}
-		for (int dy = 0; dy <= 22; dy++) {
-			for (int dx = -4; dx <= 4; dx++) {
-				for (int dz = -4; dz <= 4; dz++) {
-					if (dx * dx + dz * dz <= 16 && o.getY() - dy > minY) {
-						BlockPos p = new BlockPos(o.getX() + dx, o.getY() - dy, o.getZ() + dz);
-						if (!world.getBlockState(p).isOf(Blocks.BEDROCK)) {
-							world.setBlockState(p, dy == 22 ? Blocks.GLOWSTONE.getDefaultState() : Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+		for (int y = o.getY() + 12; y >= world.getBottomY(); y--) {
+			for (int dx = -12; dx <= 12; dx++) {
+				for (int dz = -12; dz <= 12; dz++) {
+					int d2 = dx * dx + dz * dz;
+					if (d2 <= 144) {
+						BlockPos p = new BlockPos(o.getX() + dx, y, o.getZ() + dz);
+						if (d2 >= 121 && y > world.getBottomY() + 1) {
+							world.setBlockState(p, (y % 4 == 0 ? Blocks.GLOWSTONE : Blocks.YELLOW_STAINED_GLASS).getDefaultState(), Block.NOTIFY_LISTENERS);
+						} else {
+							world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
 						}
 					}
 				}
@@ -516,7 +645,7 @@ public final class StrikeManager {
 		}
 		for (int ray = 0; ray < 6; ray++) {
 			double a = ray * (Math.PI / 3.0);
-			for (int dist = 5; dist <= r + 10; dist++) {
+			for (int dist = 12; dist <= r + 16; dist++) {
 				int rx = (int) Math.round(Math.cos(a) * dist);
 				int rz = (int) Math.round(Math.sin(a) * dist);
 				int sy = Math.max(minY + 1, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, o.getX() + rx, o.getZ() + rz) - 1);
@@ -610,6 +739,50 @@ public final class StrikeManager {
 			BlockPos spike = o.add(0, h - 2, 0);
 			if (spike.getY() > minY && !world.getBlockState(spike).isOf(Blocks.BEDROCK)) {
 				world.setBlockState(spike, h == 4 ? Blocks.LIGHTNING_ROD.getDefaultState() : Blocks.BASALT.getDefaultState(), Block.NOTIFY_LISTENERS);
+			}
+		}
+	}
+
+	private static int oY(BlockPos c) {
+		return c.getY() + 4;
+	}
+
+	private static void carveAdaptationWheel(ServerWorld world, ActiveStrike strike) {
+		BlockPos o = strike.origin;
+		int r = strike.type.radius;
+		int minY = world.getBottomY() + 1;
+		for (int spoke = 0; spoke < 8; spoke++) {
+			double a = spoke * (Math.PI / 4.0);
+			double ca = Math.cos(a);
+			double sa = Math.sin(a);
+			for (int dist = 0; dist <= r; dist++) {
+				int cx = o.getX() + (int) Math.round(ca * dist);
+				int cz = o.getZ() + (int) Math.round(sa * dist);
+				for (int wx = -2; wx <= 2; wx++) {
+					for (int wz = -2; wz <= 2; wz++) {
+						if (wx * wx + wz * wz > 5) {
+							continue;
+						}
+						for (int y = o.getY() + 10; y > minY; y--) {
+							BlockPos p = new BlockPos(cx + wx, y, cz + wz);
+							if (!world.getBlockState(p).isOf(Blocks.BEDROCK)) {
+								world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+							}
+						}
+						BlockPos fl = new BlockPos(cx + wx, minY, cz + wz);
+						if (!world.getBlockState(fl).isOf(Blocks.BEDROCK)) {
+							world.setBlockState(fl, ((wx == 0 && wz == 0) ? Blocks.GLOWSTONE : Blocks.GILDED_BLACKSTONE).getDefaultState(), Block.NOTIFY_LISTENERS);
+						}
+					}
+				}
+			}
+		}
+		for (int dx = -5; dx <= 5; dx++) {
+			for (int dz = -5; dz <= 5; dz++) {
+				if (dx * dx + dz * dz <= 25) {
+					BlockPos p = new BlockPos(o.getX() + dx, o.getY(), o.getZ() + dz);
+					world.setBlockState(p, (dx * dx + dz * dz <= 4 ? Blocks.GLOWSTONE : Blocks.GILDED_BLACKSTONE).getDefaultState(), Block.NOTIFY_LISTENERS);
+				}
 			}
 		}
 	}

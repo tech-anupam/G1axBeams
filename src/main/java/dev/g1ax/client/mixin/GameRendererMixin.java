@@ -14,6 +14,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 @Mixin(GameRenderer.class)
@@ -40,6 +41,13 @@ public class GameRendererMixin {
 	) {
 		instance.render(allocator, tickCounter, renderBlockOutline, camera, positionMatrix, projectionMatrix, cullProjectionMatrix, fog, fogColor, shouldRenderSky);
 		G1axPostRenderer.render(camera, projectionMatrix, tickCounter.getTickProgress(true));
+	}
+
+	@Inject(method = "renderHand", at = @At("HEAD"), cancellable = true)
+	private void g1axbeams$hideHandInCinema(float tickProgress, boolean sleeping, Matrix4f positionMatrix, CallbackInfo ci) {
+		if (ClientStrikeState.isCinemaActive()) {
+			ci.cancel();
+		}
 	}
 
 	@Inject(method = "getFov", at = @At("RETURN"), cancellable = true)

@@ -25,6 +25,7 @@ uniform float uImpactFrame;
 uniform float uCinemaBars;
 uniform float uChroma;
 uniform float uGlobalTime;
+uniform float uStrikeVariant;
 
 in vec2 vTexCoord;
 out vec4 fragColor;
@@ -209,7 +210,7 @@ vec3 renderBlockTarget(vec3 col, vec3 startP, vec3 endP, vec3 rd, float sceneDis
 		float ticks = smoothstep(0.1, 0.0, abs(sin(angF * 6.0))) * step(rMax - 7.0, d) * step(d, rMax);
 		float hand = smoothstep(0.35, 0.0, abs(sin(angF + t * 2.4))) * step(d, rMax - 2.0) * step(0.0, cos(angF + t * 2.4));
 		col += accent * (clamp(dial, 0.0, 2.2) * 0.85 + ticks * 1.15 + hand * 0.85 + smoothstep(rMax, rMax - 0.6, d) * 0.16);
-	} else {
+	} else if (type == 4) {
 		float sweepAng = mod(atan(endP.z, endP.x) - t * 4.2, 6.283185);
 		float sweep = smoothstep(1.05, 0.0, sweepAng) * smoothstep(rMax, 1.0, d);
 		float outer = 0.38 / max(abs(d - rMax), 0.08);
@@ -230,6 +231,28 @@ vec3 renderBlockTarget(vec3 col, vec3 startP, vec3 endP, vec3 rd, float sceneDis
 				}
 			}
 		}
+	} else if (type == 5) {
+		vec2 wp = rot2(t * 0.9) * endP.xz;
+		float angW = atan(wp.y, wp.x);
+		float outerW = 0.48 / max(abs(d - rMax), 0.09);
+		float innerW = 0.34 / max(abs(d - 12.0), 0.09);
+		float spokes = smoothstep(0.09, 0.0, abs(sin(angW * 4.0))) * step(d, rMax);
+		float tips = 0.0;
+		for (int i = 0; i < 8; i++) {
+			float a = float(i) * 0.785398;
+			tips += smoothstep(2.4, 0.2, length(wp - vec2(cos(a), sin(a)) * (rMax - 1.0)));
+		}
+		col += vec3(1.0, 0.84, 0.2) * (clamp(outerW + innerW, 0.0, 2.6) * 0.75 + spokes * 1.1 + tips * 1.2);
+	} else {
+		float pulse = 0.36 / max(abs(d - rMax * fract(-t * 1.1)), 0.08);
+		float rim = 0.36 / max(abs(d - 10.0), 0.08);
+		vec3 dirA = normalize(vec3(0.62, 0.8, 0.62));
+		float proj = clamp(dot(-startP, rd), 0.0, sceneDist);
+		vec3 hp = startP + rd * proj;
+		float h = clamp(dot(hp, dirA), 0.0, 95.0);
+		float dLine = length(hp - dirA * h);
+		float streak = smoothstep(0.1, 0.9, sin(h * 0.7 + t * 18.0));
+		col += vec3(0.98, 0.44, 0.56) * (clamp(pulse + rim, 0.0, 2.4) * 0.8 + exp(-dLine * 0.55) * streak * 1.4);
 	}
 	return col;
 }
@@ -248,8 +271,10 @@ vec3 applyAim(vec3 original, vec2 uv, float depth) {
 	float rMax = 26.0;
 	if (uAimType == 1) { accent = vec3(0.75, 0.32, 1.0); rMax = 28.0; }
 	if (uAimType == 2) { accent = vec3(1.0, 0.84, 0.2); rMax = 24.0; }
-	if (uAimType == 3) { accent = vec3(0.16, 0.96, 0.86); rMax = 22.0; }
-	if (uAimType == 4) { accent = vec3(0.24, 0.76, 1.0); rMax = 26.0; }
+	if (uAimType == 3) { accent = vec3(0.16, 0.96, 0.86); rMax = 32.0; }
+	if (uAimType == 4) { accent = vec3(0.24, 0.76, 1.0); rMax = 36.0; }
+	if (uAimType == 5) { accent = vec3(0.98, 0.82, 0.16); rMax = 40.0; }
+	if (uAimType == 6) { accent = vec3(0.98, 0.44, 0.56); rMax = 30.0; }
 
 	vec3 col = original;
 	if (uAimType == 1) {
@@ -290,12 +315,25 @@ vec3 applyAim(vec3 original, vec2 uv, float depth) {
 		vec2 mRot = rot2(t * 2.2) * suv;
 		float secHand = step(abs(mRot.x), 0.002) * step(0.0, mRot.y) * step(mRot.y, 0.14);
 		col += vec3(0.84, 1.0, 1.0) * (hourTicks * 1.1 + secHand * 1.0);
-	} else {
+	} else if (uAimType == 4) {
 		float ang = atan(suv.y, suv.x);
 		float radarSweep = smoothstep(0.75, 0.0, mod(ang - t * 3.8, 6.283185)) * step(sr, 0.39) * 0.16;
 		col += accent * radarSweep;
 		col = neonRing(col, sr - 0.39, accent, 0.003);
 		col = neonRing(col, sr - 0.2, accent * 0.65, 0.0018);
+	} else if (uAimType == 5) {
+		float ang = atan(suv.y, suv.x) + t * 0.6;
+		float outer = sr - 0.36;
+		float inner = sr - 0.12;
+		float spoke = smoothstep(0.05, 0.0, abs(sin(ang * 4.0))) * step(0.12, sr) * step(sr, 0.39);
+		col = neonRing(col, outer, accent, 0.0034);
+		col = neonRing(col, inner, vec3(1.0, 0.96, 0.76), 0.0024);
+		col += accent * spoke * 0.7;
+	} else {
+		vec2 ruv = rot2(t * 1.2) * suv;
+		col = neonRing(col, sr - 0.28, accent, 0.0028);
+		float cross = min(sdBox2(ruv, vec2(0.0016, 0.09)), sdBox2(ruv, vec2(0.09, 0.0016)));
+		col = neonRing(col, cross, vec3(1.0, 0.9, 0.6), 0.0022);
 	}
 	return col;
 }
@@ -415,26 +453,26 @@ vec3 renderStarfall(vec3 original, vec2 uv, vec3 ro, vec3 endP, vec3 rd, float s
 		float dM = length((ro + rd * proj) - meteorPos);
 		col += mix(orange, gold, exp(-dM * 0.07)) * exp(-max(dM - 7.5, 0.0) * 0.068) * 2.4;
 
-		float travel = max(proj - 36.0, 0.0);
+		float travel = max(proj - 44.0, 0.0);
 		for (int i = 0; i < 48; i++) {
 			vec3 pt = ro + rd * travel;
 			vec3 rel = pt - meteorPos;
-			float dBody = length(rel) - 9.4 + 1.4 * sin(rel.x * 0.75 + t * 5.0) * cos(rel.y * 0.7) * sin(rel.z * 0.75);
-			float h = clamp(dot(rel, trailDir), 0.0, 145.0);
-			float dCone = length(rel - trailDir * h) - (8.2 + h * 0.13);
+			float dBody = length(rel) - 15.2 + 2.1 * sin(rel.x * 0.55 + t * 5.0) * cos(rel.y * 0.5) * sin(rel.z * 0.55);
+			float h = clamp(dot(rel, trailDir), 0.0, 200.0);
+			float dCone = length(rel - trailDir * h) - (13.4 + h * 0.14);
 			float d = min(dBody, max(dCone, 0.0));
-			if (d < 0.3 && travel < sceneDist) {
-				if (dBody < 0.85) {
-					float magma = fbm(rel.xy * 0.32 + rel.z * 0.2 + t * 2.5);
-					col = mix(red * 0.6, gold * 1.4, smoothstep(0.24, 0.68, magma)) * 1.9;
+			if (d < 0.35 && travel < sceneDist) {
+				if (dBody < 1.2) {
+					float magma = fbm(rel.xy * 0.28 + rel.z * 0.18 + t * 2.5);
+					col = mix(red * 0.55, gold * 1.45, smoothstep(0.22, 0.68, magma)) * 1.95;
 				} else {
-					float fade = 1.0 - h / 145.0;
-					col = mix(col, mix(orange, gold, fade * fade) * 1.85, fade * 0.92);
+					float fade = 1.0 - h / 200.0;
+					col = mix(col, mix(orange, gold, fade * fade) * 1.9, fade * 0.94);
 				}
 				break;
 			}
-			travel += max(d * 0.65, 1.0);
-			if (travel > min(sceneDist, proj + 160.0)) break;
+			travel += max(d * 0.65, 1.2);
+			if (travel > min(sceneDist, proj + 210.0)) break;
 		}
 	} else {
 		float post = t - imp;
@@ -660,6 +698,101 @@ vec3 renderTempest(vec3 original, vec3 ro, vec3 endP, vec3 rd, float sceneDist, 
 	return col;
 }
 
+vec3 renderAdaptation(vec3 original, vec3 ro, vec3 endP, vec3 rd, float sceneDist, float t, float imp) {
+	vec3 gold = vec3(1.0, 0.84, 0.18);
+	vec3 hot = vec3(1.0, 0.98, 0.82);
+	vec3 crimson = vec3(0.9, 0.14, 0.18);
+	float gray = dot(original, vec3(0.299, 0.587, 0.114));
+	float domain = smoothstep(0.0, 0.7, t) * (1.0 - smoothstep(imp + 3.0, uStrikeDuration, t));
+	vec3 col = mix(original, vec3(gray) * vec3(1.0, 0.92, 0.86), domain * 0.68);
+
+	float stepPhase = t / 0.8;
+	float snapAngle = (floor(stepPhase) + smoothstep(0.0, 0.18, fract(stepPhase))) * 0.78539816;
+	if (abs(rd.y) > 1e-4) {
+		float wt = (28.0 - ro.y) / rd.y;
+		if (wt > 0.0 && wt < sceneDist) {
+			vec3 hp = ro + rd * wt;
+			vec2 wp = rot2(snapAngle) * hp.xz;
+			float rr = length(wp);
+			float fade = 1.0 - smoothstep(imp + 2.8, uStrikeDuration, t);
+			float rim = smoothstep(1.3, 0.0, abs(rr - 24.0)) + smoothstep(0.9, 0.0, abs(rr - 8.0));
+			float ang = atan(wp.y, wp.x);
+			float spokes = smoothstep(0.075, 0.0, abs(sin(ang * 4.0))) * step(rr, 28.0);
+			float handles = 0.0;
+			for (int i = 0; i < 8; i++) {
+				float a = float(i) * 0.78539816;
+				handles += smoothstep(2.6, 0.4, length(wp - vec2(cos(a), sin(a)) * 27.5));
+			}
+			float glowHalo = exp(-abs(rr - 24.0) * 0.25) * 0.85;
+			col += mix(gold, hot, 0.35) * (rim * 1.9 + spokes * 1.45 + handles * 1.8 + glowHalo) * fade;
+		}
+	}
+
+	if (t < imp) {
+		float pulse = 0.38 / max(abs(length(endP.xz) - fract(stepPhase) * uStrikeRadius), 0.15);
+		col += mix(gold, crimson, 0.2) * clamp(pulse, 0.0, 2.2) * 0.75;
+	} else {
+		float post = t - imp;
+		float fade = clamp(1.0 - post / 4.2, 0.0, 1.0);
+		float dG = length(endP.xz);
+		float angG = atan(endP.z, endP.x);
+		float slash = smoothstep(0.09, 0.0, abs(sin(angG * 4.0))) * smoothstep(uStrikeRadius * 1.5, 1.0, dG);
+		float w1 = 4.2 / max(abs(dG - post * 38.0), 0.22);
+		col += mix(gold, hot, 0.45) * (slash * 2.2 + clamp(w1, 0.0, 3.0) * 0.85) * fade;
+		col += crimson * smoothstep(0.14, 0.0, abs(sin(angG * 4.0))) * smoothstep(uStrikeRadius * 1.3, 4.0, dG) * fade * 0.9;
+	}
+	return col;
+}
+
+vec3 renderTunnelArrow(vec3 original, vec3 ro, vec3 endP, vec3 rd, float sceneDist, float t, float imp) {
+	vec3 rose = vec3(1.0, 0.36, 0.52);
+	vec3 gold = vec3(1.0, 0.88, 0.42);
+	vec3 white = vec3(1.0, 0.96, 0.96);
+	float yawBase = uStrikeVariant * 2.0943951;
+	float bx = cos(yawBase);
+	float bz = sin(yawBase);
+	vec3 col = original;
+
+	vec3 arrowPos;
+	vec3 dir;
+	if (t < imp) {
+		float p = clamp(t / max(imp, 0.1), 0.0, 1.0);
+		float fp = p * p;
+		arrowPos = vec3(bx * 62.0 * (1.0 - fp), 78.0 * (1.0 - fp) + 1.0, bz * 62.0 * (1.0 - fp));
+		dir = normalize(vec3(-bx * 62.0, -78.0, -bz * 62.0));
+	} else {
+		float dp = clamp((t - imp) / 4.8, 0.0, 1.0);
+		arrowPos = vec3(-bx * dp * 28.0, -dp * 62.0, -bz * dp * 28.0);
+		dir = normalize(vec3(-bx * 28.0, -62.0, -bz * 28.0));
+	}
+
+	vec3 projPt = ro + rd * clamp(dot(arrowPos - ro, rd), 0.0, sceneDist);
+	float dCore = length(projPt - arrowPos);
+	col += mix(rose, gold, exp(-dCore * 0.2)) * exp(-dCore * 0.18) * 2.2;
+
+	float hTrail = clamp(dot(projPt - arrowPos, -dir), 0.0, 56.0);
+	vec3 tClosest = arrowPos - dir * hTrail;
+	float dTrail = length(projPt - tClosest);
+	float helix = sin(hTrail * 1.15 - t * 28.0) * 1.4;
+	float ringWave = abs(fract(hTrail * 0.22 - t * 4.5) - 0.5);
+	float tailFade = 1.0 - hTrail / 56.0;
+	col += mix(rose, white, exp(-dTrail * 0.6)) * exp(-max(dTrail - 1.2 - ringWave * 1.5, 0.0) * 0.45) * tailFade * 1.75;
+	col += gold * exp(-abs(dTrail - abs(helix)) * 1.2) * tailFade * 1.1;
+
+	float boreT = t - imp;
+	if (boreT > 0.0 && boreT < 5.2) {
+		float w = 3.8 / max(abs(length(endP.xz - arrowPos.xz) - fract(boreT * 2.4) * 18.0), 0.2);
+		col += mix(rose, gold, 0.4) * clamp(w, 0.0, 2.8) * 0.7;
+	}
+	if (boreT >= 4.8) {
+		float ep = boreT - 4.8;
+		float fade = clamp(1.0 - ep / 2.6, 0.0, 1.0);
+		float wEnd = 5.0 / max(abs(length(endP - arrowPos) - ep * 38.0), 0.25);
+		col += mix(rose, white, 0.5) * clamp(wEnd, 0.0, 3.6) * fade;
+	}
+	return col;
+}
+
 void main() {
 	vec2 uv = vTexCoord;
 	float depth = uHasDepth > 0.5 ? texture(uDepth, uv).r : 1.0;
@@ -676,6 +809,8 @@ void main() {
 		if (uStrikeType == 2) col = renderHelios(col, uv, ro, endP, rd, sceneDist, uStrikeTime, uStrikeImpact);
 		if (uStrikeType == 3) col = renderChrono(col, ro, endP, rd, sceneDist, uStrikeTime, uStrikeImpact);
 		if (uStrikeType == 4) col = renderTempest(col, ro, endP, rd, sceneDist, uStrikeTime, uStrikeImpact);
+		if (uStrikeType == 5) col = renderAdaptation(col, ro, endP, rd, sceneDist, uStrikeTime, uStrikeImpact);
+		if (uStrikeType == 6) col = renderTunnelArrow(col, ro, endP, rd, sceneDist, uStrikeTime, uStrikeImpact);
 	}
 
 	if (uAimActive > 0.5) {

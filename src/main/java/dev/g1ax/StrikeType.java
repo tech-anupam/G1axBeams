@@ -6,11 +6,13 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.Identifier;
 
 public enum StrikeType {
-	STARFALL(0, "starfall_designator", "starfall", 170, 62, 26, 220, 0xF97316, "STARFALL"),
-	SINGULARITY(1, "event_horizon_lens", "singularity", 200, 125, 28, 260, 0xA855F7, "SINGULARITY"),
-	HELIOS(2, "helios_lance", "helios", 180, 96, 24, 240, 0xFDE047, "HELIOS"),
-	CHRONO(3, "chrono_spire", "chrono", 170, 108, 22, 220, 0x2DD4BF, "CHRONO"),
-	TEMPEST(4, "tempest_relay", "tempest", 190, 145, 26, 230, 0x38BDF8, "TEMPEST");
+	STARFALL(0, "starfall_designator", "starfall", 180, 68, 38, 220, 0xF97316, "ASTEROID"),
+	SINGULARITY(1, "event_horizon_lens", "singularity", 210, 128, 38, 260, 0xA855F7, "BLACK HOLE"),
+	HELIOS(2, "helios_lance", "helios", 190, 98, 34, 240, 0xFDE047, "SOLAR BEAM"),
+	CHRONO(3, "chrono_spire", "chrono", 180, 110, 32, 220, 0x2DD4BF, "TIME STOP"),
+	TEMPEST(4, "tempest_relay", "tempest", 195, 148, 36, 230, 0x38BDF8, "STORM CALL"),
+	ADAPTATION(5, "adaptation_wheel", "adaptation", 210, 108, 40, 260, 0xFACC15, "WHEEL"),
+	TUNNEL(6, "tunnel_arrow", "tunnel", 200, 56, 30, 200, 0xFB7185, "TUNNEL ARROW");
 
 	public final int id;
 	public final String itemName;

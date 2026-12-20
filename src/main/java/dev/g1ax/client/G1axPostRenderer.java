@@ -75,6 +75,7 @@ public final class G1axPostRenderer {
 	private static int uCinemaBars = -1;
 	private static int uChroma = -1;
 	private static int uGlobalTime = -1;
+	private static int uStrikeVariant = -1;
 
 	private static final FloatBuffer MAT_BUF = BufferUtils.createFloatBuffer(16);
 	private static final IntBuffer VIEWPORT_BUF = BufferUtils.createIntBuffer(4);
@@ -257,6 +258,8 @@ public final class G1axPostRenderer {
 			GL20.glUniform1f(uCinemaBars, cinemaBars);
 			GL20.glUniform1f(uChroma, chroma);
 			GL20.glUniform1f(uGlobalTime, ClientStrikeState.getGlobalTime(tickDelta));
+			int variant = strike != null ? Math.floorMod((int) (strike.seed ^ (strike.seed >>> 32)), 3) : 0;
+			GL20.glUniform1f(uStrikeVariant, (float) variant);
 
 			GL30.glBindVertexArray(vao);
 			GL11.glDrawArrays(GL11.GL_TRIANGLES, 0, 3);
@@ -424,6 +427,7 @@ public final class G1axPostRenderer {
 		uCinemaBars = GL20.glGetUniformLocation(program, "uCinemaBars");
 		uChroma = GL20.glGetUniformLocation(program, "uChroma");
 		uGlobalTime = GL20.glGetUniformLocation(program, "uGlobalTime");
+		uStrikeVariant = GL20.glGetUniformLocation(program, "uStrikeVariant");
 		return true;
 	}
 

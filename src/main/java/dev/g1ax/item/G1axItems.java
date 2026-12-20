@@ -24,6 +24,8 @@ public final class G1axItems {
 	public static final BeamDesignatorItem HELIOS_LANCE = register(StrikeType.HELIOS);
 	public static final BeamDesignatorItem CHRONO_SPIRE = register(StrikeType.CHRONO);
 	public static final BeamDesignatorItem TEMPEST_RELAY = register(StrikeType.TEMPEST);
+	public static final BeamDesignatorItem ADAPTATION_WHEEL = register(StrikeType.ADAPTATION);
+	public static final BeamDesignatorItem TUNNEL_ARROW = register(StrikeType.TUNNEL);
 
 	public static final ItemGroup GROUP = Registry.register(
 		Registries.ITEM_GROUP,

@@ -49,6 +49,7 @@ public final class ClientStrikeState {
 	private static float chroma = 0.0f;
 	private static float fovKick = 0.0f;
 	private static float cinemaBars = 0.0f;
+	private static boolean cinemaActive = false;
 	private static int fireCooldown = 0;
 	private static long globalTick = 0;
 
@@ -64,6 +65,7 @@ public final class ClientStrikeState {
 		chroma = 0.0f;
 		fovKick = 0.0f;
 		cinemaBars = 0.0f;
+		cinemaActive = false;
 	}
 
 	public static void onLocalFire(StrikeType type, BlockPos pos) {
@@ -156,11 +158,24 @@ public final class ClientStrikeState {
 				}
 			}
 
+			if (s.type == StrikeType.ADAPTATION) {
+				int[] clicks = {20, 36, 52, 68, 84, 96};
+				for (int i = 0; i < clicks.length; i++) {
+					if (s.ageTicks >= clicks[i] && (s.tempestMask & (1 << i)) == 0) {
+						s.tempestMask |= (1 << i);
+						flash = Math.max(flash, 0.25f * distScale);
+						chroma = Math.max(chroma, 0.015f * distScale);
+						trauma = Math.min(1.0f, trauma + 0.35f * distScale);
+					}
+				}
+			}
+
 			if (s.ageTicks >= s.type.durationTicks) {
 				STRIKES.remove(s);
 			}
 		}
 
+		cinemaActive = anyCinema;
 		float barTarget = anyCinema ? 1.0f : 0.0f;
 		cinemaBars += (barTarget - cinemaBars) * 0.22f;
 	}
@@ -214,6 +229,18 @@ public final class ClientStrikeState {
 					double sx = cx + tempestOffsetX(42L, i);
 					double sz = cz + tempestOffsetZ(42L, i);
 					client.world.addParticleClient(ParticleTypes.ELECTRIC_SPARK, sx, cy + 0.8 + (globalTick % 8) * 0.45, sz, 0.0, 0.22, 0.0);
+				}
+			}
+			case ADAPTATION -> {
+				for (int i = 0; i < 8; i++) {
+					double a = t * 0.5 + i * 0.785398;
+					client.world.addParticleClient(ParticleTypes.END_ROD, cx + Math.cos(a) * 14.0, cy + 2.5, cz + Math.sin(a) * 14.0, 0.0, 0.1, 0.0);
+				}
+			}
+			case TUNNEL -> {
+				for (int i = 0; i < 6; i++) {
+					double a = t * 2.2 + i * 1.047197;
+					client.world.addParticleClient(ParticleTypes.FLAME, cx + Math.cos(a) * 4.5, cy + 0.5 + i * 0.9, cz + Math.sin(a) * 4.5, 0.0, 0.25, 0.0);
 				}
 			}
 		}
@@ -304,6 +331,39 @@ public final class ClientStrikeState {
 					client.world.addParticleClient(ParticleTypes.ELECTRIC_SPARK, cx + Math.cos(a) * 24.0, cy + 48.0, cz + Math.sin(a) * 24.0, 0.0, -0.35, 0.0);
 				}
 			}
+			case ADAPTATION -> {
+				for (int i = 0; i < 16; i++) {
+					double a = (Math.floor(t * 2.0) * 0.785398) + i * (Math.PI / 8.0);
+					client.world.addParticleClient(i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.FLAME, cx + Math.cos(a) * 26.0, cy + 28.0, cz + Math.sin(a) * 26.0, 0.0, 0.0, 0.0);
+				}
+			}
+			case TUNNEL -> {
+				int variant = Math.floorMod((int) (s.seed ^ (s.seed >>> 32)), 3);
+				double yawBase = variant * 2.0943951;
+				double bx = Math.cos(yawBase);
+				double bz = Math.sin(yawBase);
+				if (t < imp) {
+					float p = Math.min(1.0f, t / Math.max(imp, 0.1f));
+					float fp = p * p;
+					double ax = cx + bx * 62.0 * (1.0 - fp);
+					double ay = cy + 78.0 * (1.0 - fp) + 1.0;
+					double az = cz + bz * 62.0 * (1.0 - fp);
+					for (int i = 0; i < 14; i++) {
+						double a = t * 24.0 + i * 0.45;
+						client.world.addParticleClient(i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.FLAME, ax + Math.cos(a) * 2.4, ay + Math.sin(a) * 2.4, az + Math.sin(a) * 2.4, 0.0, 0.1, 0.0);
+					}
+				} else if (t < imp + 4.8f) {
+					float dp = (t - imp) / 4.8f;
+					double dx = cx - bx * dp * 28.0;
+					double dy = cy - dp * 62.0;
+					double dz = cz - bz * dp * 28.0;
+					for (int i = 0; i < 16; i++) {
+						double a = client.world.random.nextDouble() * Math.PI * 2.0;
+						client.world.addParticleClient(i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, dx + Math.cos(a) * 4.0, dy + 1.5, dz + Math.sin(a) * 4.0, Math.cos(a) * 0.5, 0.8, Math.sin(a) * 0.5);
+					}
+					trauma = Math.min(1.0f, Math.max(trauma, 0.55f));
+				}
+			}
 		}
 	}
 
@@ -324,6 +384,8 @@ public final class ClientStrikeState {
 				case HELIOS -> i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.FLAME;
 				case CHRONO -> i % 2 == 0 ? ParticleTypes.SNOWFLAKE : ParticleTypes.SOUL_FIRE_FLAME;
 				case TEMPEST -> ParticleTypes.ELECTRIC_SPARK;
+				case ADAPTATION -> i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.FLAME;
+				case TUNNEL -> i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.END_ROD;
 			};
 			client.world.addParticleClient(pt, cx, cy + (s.type == StrikeType.SINGULARITY ? 9.0 : 0.0), cz, Math.cos(a) * sp, vy, Math.sin(a) * sp);
 		}
@@ -404,6 +466,10 @@ public final class ClientStrikeState {
 
 	public static float getCinemaBars() {
 		return cinemaBars;
+	}
+
+	public static boolean isCinemaActive() {
+		return cinemaActive;
 	}
 
 	public static float getChroma() {
