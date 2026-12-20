@@ -5,7 +5,7 @@
 <p align="center">
   <img src="docs/assets/badge-mc.svg" alt="Minecraft 1.21.11"/>
   <img src="docs/assets/badge-loader.svg" alt="Fabric"/>
-  <img src="docs/assets/badge-items.svg" alt="7 Strikes"/>
+  <img src="docs/assets/badge-items.svg" alt="8 Strikes"/>
   <img src="docs/assets/badge-mp.svg" alt="Multiplayer"/>
   <img src="docs/assets/badge-license.svg" alt="CC0-1.0 License"/>
 </p>
@@ -29,7 +29,7 @@ If you want to run strikes near bases or towns without digging craters, terrain 
   <img src="docs/assets/controls.svg" alt="Hold right-click to aim, pick your target, left-click to fire" width="100%"/>
 </p>
 
-## The Seven Weapons
+## The Eight Weapons
 
 | | Weapon | Blast Radius | What Happens |
 | :-: | :--- | :-: | :--- |
@@ -40,6 +40,7 @@ If you want to run strikes near bases or towns without digging craters, terrain 
 | <img src="docs/assets/tempest.svg" width="44" alt="Storm Call"/> | **Storm Call** | 36 blocks | Sweeps a blue radar ring showing five target spots, then summons a glowing storm ring high in the clouds that drops five staggered forked lightning bolts, leaving five mini-craters topped with basalt pillars and lightning rods. |
 | <img src="docs/assets/adaptation.svg" width="44" alt="Adaptation Wheel"/> | **Adaptation Wheel** | 40 blocks | Turns the surrounding world monochrome while a giant golden eight-spoke wheel floats overhead and rotates in heavy clanking clicks. On the final turn, eight golden and crimson slashes tear straight down to bedrock, carving an eight-spoke wheel canyon around a glowing central pedestal. |
 | <img src="docs/assets/tunnel.svg" width="44" alt="Tunnel Arrow"/> | **Tunnel Arrow** | 30 blocks | Launches a spinning 3D arrow with trailing rings while the camera chases right behind it. On contact, it drills diagonally through solid terrain all the way down to bedrock, carving a glowing magma-lined tunnel into a deep blast chamber. |
+| <img src="docs/assets/shrine.svg" width="44" alt="Cursed Shrine"/> | **Cursed Shrine** | 44 blocks | Turns the sky blood red over a dark reflective horizon while a horned crimson shrine with a fanged doorway and bone mound rises out of the ground. Once open, hundreds of white and crimson slashes shred the surrounding terrain in every direction. |
 
 ## In-Game Commands
 
@@ -47,8 +48,8 @@ Operators can grab all seven items or fire any strike directly from chat:
 
 | Command | Purpose |
 | :--- | :--- |
-| `/g1axbeams give` | Adds all seven G1axBeams items to your inventory |
-| `/g1axbeams fire <type> [x y z]` | Calls a strike at your feet or chosen coordinates (`starfall`, `singularity`, `helios`, `chrono`, `tempest`, `adaptation`, `tunnel`) |
+| `/g1axbeams give` | Adds all eight G1axBeams items to your inventory |
+| `/g1axbeams fire <type> [x y z]` | Calls a strike at your feet or chosen coordinates (`starfall`, `singularity`, `helios`, `chrono`, `tempest`, `adaptation`, `tunnel`, `shrine`) |
 | `/g1axbeams destructive <true\|false>` | Turns crater digging and ground changes on or off while keeping visuals and effects |
 | `/g1axbeams clear` | Cancels active strikes immediately and frees frozen creatures |
 
@@ -68,7 +69,7 @@ Operators can grab all seven items or fire any strike directly from chat:
 - **Fabric Loader** 0.20.1 or newer
 - **Fabric API**
 
-Drop the G1axBeams jar and Fabric API into your `mods` folder and launch the game. Open the **G1axBeams** Creative tab or run `/g1axbeams give` to try all seven weapons.
+Drop the G1axBeams jar and Fabric API into your `mods` folder and launch the game. Open the **G1axBeams** Creative tab or run `/g1axbeams give` to try all eight weapons.
 
 ## License
 

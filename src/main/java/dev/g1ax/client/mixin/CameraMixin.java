@@ -109,6 +109,10 @@ public abstract class CameraMixin {
 								cinePos = target.add((28.0 - p * 10.0) * signX, variant == 1 ? 38.0 : 5.0, (28.0 - p * 6.0) * signZ);
 								lookAt = target.add(0.0, 26.0, 0.0);
 							}
+							case SHRINE -> {
+								cinePos = target.add(0.0, 3.5 + p * 6.0, 32.0 - p * 6.0);
+								lookAt = target.add(0.0, 9.0, 0.0);
+							}
 							default -> {
 								cinePos = target.add(-14.0 * signX + p * 28.0 * signX, 82.0, 44.0 * signZ);
 								lookAt = target.add(0.0, 10.0, 0.0);
@@ -122,7 +126,7 @@ public abstract class CameraMixin {
 						} else {
 							cinePos = target.add((36.0 + push) * signX, 5.5 + p * 4.5, (26.0 + push * 0.6) * signZ);
 						}
-						lookAt = target.add(0.0, strike.type == StrikeType.SINGULARITY ? 11.0 : strike.type == StrikeType.ADAPTATION ? 22.0 : 8.0, 0.0);
+						lookAt = target.add(0.0, strike.type == StrikeType.SINGULARITY ? 11.0 : strike.type == StrikeType.ADAPTATION ? 22.0 : strike.type == StrikeType.SHRINE ? 9.0 : 8.0, 0.0);
 					} else {
 						float post = st - (imp + 1.0f);
 						cinePos = target.add((-48.0 - post * 9.0) * signX, 40.0 + post * 7.5, (-56.0 - post * 9.0) * signZ);

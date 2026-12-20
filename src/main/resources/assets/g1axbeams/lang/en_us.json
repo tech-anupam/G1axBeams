@@ -6,6 +6,7 @@
 	"item.g1axbeams.tempest_relay": "Storm Call",
 	"item.g1axbeams.adaptation_wheel": "Adaptation Wheel",
 	"item.g1axbeams.tunnel_arrow": "Tunnel Arrow",
+	"item.g1axbeams.cursed_shrine": "Cursed Shrine",
 	"itemGroup.g1axbeams.weapons": "G1axBeams",
 	"tooltip.g1axbeams.starfall_designator": "Crashes a giant asteroid down to bedrock",
 	"tooltip.g1axbeams.event_horizon_lens": "Warps space and tears a hole to the void",
@@ -14,6 +15,7 @@
 	"tooltip.g1axbeams.tempest_relay": "Drops five lightning shafts from orbit",
 	"tooltip.g1axbeams.adaptation_wheel": "Spins a golden wheel and carves eight canyons",
 	"tooltip.g1axbeams.tunnel_arrow": "Tracks a spinning 3D arrow that drills underground",
+	"tooltip.g1axbeams.cursed_shrine": "Raises a crimson shrine and unleashes endless slashes",
 	"tooltip.g1axbeams.controls": "Hold Right-Click to aim, Left-Click to fire",
 	"death.attack.g1axbeams.starfall": "%1$s was crushed by a falling asteroid",
 	"death.attack.g1axbeams.singularity": "%1$s fell into the void of a black hole",
@@ -21,5 +23,6 @@
 	"death.attack.g1axbeams.chrono": "%1$s shattered inside frozen time",
 	"death.attack.g1axbeams.tempest": "%1$s was struck down by an orbital storm",
 	"death.attack.g1axbeams.adaptation": "%1$s could not adapt to the wheel",
-	"death.attack.g1axbeams.tunnel": "%1$s was bored through by a tunnel arrow"
+	"death.attack.g1axbeams.tunnel": "%1$s was bored through by a tunnel arrow",
+	"death.attack.g1axbeams.shrine": "%1$s was shredded inside the cursed shrine"
 }

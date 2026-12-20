@@ -109,6 +109,7 @@ public final class StrikeManager {
 			case TEMPEST -> world.playSound(null, x, y, z, SoundEvents.ITEM_TRIDENT_THUNDER.value(), SoundCategory.WEATHER, 6.0f, 0.7f);
 			case ADAPTATION -> world.playSound(null, x, y, z, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.AMBIENT, 7.0f, 0.6f);
 			case TUNNEL -> world.playSound(null, x, y, z, SoundEvents.ITEM_ELYTRA_FLYING, SoundCategory.AMBIENT, 7.0f, 0.75f);
+			case SHRINE -> world.playSound(null, x, y, z, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.AMBIENT, 8.0f, 0.42f);
 		}
 	}
 
@@ -122,6 +123,7 @@ public final class StrikeManager {
 			case TEMPEST -> tickTempest(world, strike, center, age);
 			case ADAPTATION -> tickAdaptation(world, strike, center, age);
 			case TUNNEL -> tickTunnel(world, strike, center, age);
+			case SHRINE -> tickShrine(world, strike, center, age);
 		}
 	}
 
@@ -404,6 +406,129 @@ public final class StrikeManager {
 							}
 						}
 					}
+				}
+			}
+		}
+	}
+
+	private static void tickShrine(ServerWorld world, ActiveStrike strike, Vec3d center, int age) {
+		int imp = strike.type.impactTick;
+		if (destructive && age >= 12 && age <= 92 && age % 4 == 0) {
+			int layer = (age - 12) / 4;
+			buildShrineLayer(world, strike.origin, layer);
+		}
+		if (age == 12) {
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_BELL_RESONATE, SoundCategory.AMBIENT, 9.0f, 0.4f);
+		}
+		if (age >= imp && age <= strike.type.durationTicks - 24 && age % 6 == 0) {
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.BLOCKS, 7.0f, 1.45f);
+			applyBlastDamage(world, strike, center, strike.type.radius + 4, 240.0f, 0.8, 0.35);
+			if (destructive) {
+				carveShrineSlash(world, strike.origin, strike.seed + age * 131L, strike.type.radius);
+			}
+		}
+		if (!strike.impactDone && age >= imp) {
+			strike.impactDone = true;
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.BLOCKS, 10.0f, 0.32f);
+		}
+	}
+
+	private static void buildShrineLayer(ServerWorld world, BlockPos o, int layer) {
+		if (layer == 0) {
+			for (int dx = -16; dx <= 16; dx++) {
+				for (int dz = -16; dz <= 16; dz++) {
+					int d2 = dx * dx + dz * dz;
+					if (d2 <= 256) {
+						BlockPos p = new BlockPos(o.getX() + dx, o.getY(), o.getZ() + dz);
+						if (!world.getBlockState(p).isOf(Blocks.BEDROCK)) {
+							Block b = d2 <= 64 ? Blocks.RED_NETHER_BRICKS : (d2 <= 144 ? Blocks.POLISHED_BLACKSTONE : Blocks.BLACK_CONCRETE);
+							world.setBlockState(p, b.getDefaultState(), Block.NOTIFY_LISTENERS);
+						}
+					}
+				}
+			}
+			for (int i = 0; i < 18; i++) {
+				double a = i * (Math.PI * 2.0 / 18.0);
+				int bx = o.getX() + (int) Math.round(Math.cos(a) * 8.0);
+				int bz = o.getZ() + (int) Math.round(Math.sin(a) * 8.0);
+				world.setBlockState(new BlockPos(bx, o.getY() + 1, bz), Blocks.BONE_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
+				if (i % 3 == 0) {
+					world.setBlockState(new BlockPos(bx, o.getY() + 2, bz), Blocks.QUARTZ_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
+				}
+			}
+		} else if (layer >= 1 && layer <= 9) {
+			int y = o.getY() + layer;
+			int[][] pillars = {{-6, -6}, {6, -6}, {-6, 6}, {6, 6}};
+			for (int[] pl : pillars) {
+				for (int px = -1; px <= 1; px++) {
+					for (int pz = -1; pz <= 1; pz++) {
+						if (Math.abs(px) + Math.abs(pz) <= 1) {
+							world.setBlockState(new BlockPos(o.getX() + pl[0] + px, y, o.getZ() + pl[1] + pz), (layer % 3 == 0 ? Blocks.CRIMSON_HYPHAE : Blocks.RED_NETHER_BRICKS).getDefaultState(), Block.NOTIFY_LISTENERS);
+						}
+					}
+				}
+			}
+			for (int dx = -4; dx <= 4; dx++) {
+				for (int dz = -4; dz <= 4; dz++) {
+					boolean edge = Math.abs(dx) == 4 || Math.abs(dz) == 4;
+					if (!edge) {
+						world.setBlockState(new BlockPos(o.getX() + dx, y, o.getZ() + dz), Blocks.BLACK_CONCRETE.getDefaultState(), Block.NOTIFY_LISTENERS);
+					} else if (Math.abs(dx) <= 2 && dz == 4) {
+						if (layer == 2 || layer == 7) {
+							world.setBlockState(new BlockPos(o.getX() + dx, y, o.getZ() + dz), Blocks.QUARTZ_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
+						} else if (layer > 2 && layer < 7 && Math.abs(dx) == 2) {
+							world.setBlockState(new BlockPos(o.getX() + dx, y, o.getZ() + dz), Blocks.BONE_BLOCK.getDefaultState(), Block.NOTIFY_LISTENERS);
+						} else {
+							world.setBlockState(new BlockPos(o.getX() + dx, y, o.getZ() + dz), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
+						}
+					} else {
+						world.setBlockState(new BlockPos(o.getX() + dx, y, o.getZ() + dz), (layer == 5 ? Blocks.GLOWSTONE : Blocks.NETHER_BRICKS).getDefaultState(), Block.NOTIFY_LISTENERS);
+					}
+				}
+			}
+		} else if (layer >= 10 && layer <= 15) {
+			int step = layer - 10;
+			int y = o.getY() + layer;
+			int half = Math.max(2, 11 - step);
+			for (int dx = -half; dx <= half; dx++) {
+				for (int dz = -half; dz <= half; dz++) {
+					boolean rim = Math.abs(dx) == half || Math.abs(dz) == half;
+					if (rim || step == 5) {
+						Block b = rim ? Blocks.POLISHED_BLACKSTONE : Blocks.RED_NETHER_BRICKS;
+						world.setBlockState(new BlockPos(o.getX() + dx, y, o.getZ() + dz), b.getDefaultState(), Block.NOTIFY_LISTENERS);
+					}
+				}
+			}
+			if (step <= 2) {
+				int[][] corners = {{-half, -half}, {half, -half}, {-half, half}, {half, half}};
+				for (int[] cn : corners) {
+					world.setBlockState(new BlockPos(o.getX() + cn[0], y + 1, o.getZ() + cn[1]), Blocks.RED_NETHER_BRICKS.getDefaultState(), Block.NOTIFY_LISTENERS);
+				}
+			}
+		} else if (layer >= 16 && layer <= 20) {
+			int h = layer - 16;
+			int y = o.getY() + 14 + h;
+			int[][] horns = {{-5, -3}, {5, -3}, {-5, 3}, {5, 3}};
+			for (int[] hn : horns) {
+				int sx = hn[0] + (hn[0] < 0 ? -h / 2 : h / 2);
+				world.setBlockState(new BlockPos(o.getX() + sx, y, o.getZ() + hn[1]), (h >= 3 ? Blocks.BONE_BLOCK : Blocks.POLISHED_BLACKSTONE).getDefaultState(), Block.NOTIFY_LISTENERS);
+			}
+		}
+	}
+
+	private static void carveShrineSlash(ServerWorld world, BlockPos o, long seed, int r) {
+		Random rand = new Random(seed);
+		double a = rand.nextDouble() * Math.PI * 2.0;
+		double ca = Math.cos(a);
+		double sa = Math.sin(a);
+		int minY = world.getBottomY() + 1;
+		for (int dist = 14; dist <= r; dist++) {
+			int cx = o.getX() + (int) Math.round(ca * dist);
+			int cz = o.getZ() + (int) Math.round(sa * dist);
+			for (int y = o.getY() + 8; y > Math.max(minY, o.getY() - 12); y--) {
+				BlockPos p = new BlockPos(cx, y, cz);
+				if (!world.getBlockState(p).isOf(Blocks.BEDROCK)) {
+					world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
 				}
 			}
 		}

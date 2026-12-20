@@ -170,6 +170,11 @@ public final class ClientStrikeState {
 				}
 			}
 
+			if (s.type == StrikeType.SHRINE && s.ageTicks >= s.type.impactTick && s.ageTicks % 6 == 0) {
+				trauma = Math.min(1.0f, trauma + 0.35f * distScale);
+				chroma = Math.max(chroma, 0.018f * distScale);
+			}
+
 			if (s.ageTicks >= s.type.durationTicks) {
 				STRIKES.remove(s);
 			}
@@ -241,6 +246,12 @@ public final class ClientStrikeState {
 				for (int i = 0; i < 6; i++) {
 					double a = t * 2.2 + i * 1.047197;
 					client.world.addParticleClient(ParticleTypes.FLAME, cx + Math.cos(a) * 4.5, cy + 0.5 + i * 0.9, cz + Math.sin(a) * 4.5, 0.0, 0.25, 0.0);
+				}
+			}
+			case SHRINE -> {
+				for (int i = 0; i < 8; i++) {
+					double a = t * 0.7 + i * 0.785398;
+					client.world.addParticleClient(i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.CAMPFIRE_COSY_SMOKE, cx + Math.cos(a) * 14.0, cy + 1.0, cz + Math.sin(a) * 14.0, 0.0, 0.2, 0.0);
 				}
 			}
 		}
@@ -364,6 +375,14 @@ public final class ClientStrikeState {
 					trauma = Math.min(1.0f, Math.max(trauma, 0.55f));
 				}
 			}
+			case SHRINE -> {
+				for (int i = 0; i < 18; i++) {
+					double a = client.world.random.nextDouble() * Math.PI * 2.0;
+					double r = 10.0 + client.world.random.nextDouble() * 32.0;
+					double y = cy + client.world.random.nextDouble() * 22.0;
+					client.world.addParticleClient(i % 3 == 0 ? ParticleTypes.FLAME : ParticleTypes.CAMPFIRE_COSY_SMOKE, cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, 0.0, 0.14, 0.0);
+				}
+			}
 		}
 	}
 
@@ -386,6 +405,7 @@ public final class ClientStrikeState {
 				case TEMPEST -> ParticleTypes.ELECTRIC_SPARK;
 				case ADAPTATION -> i % 2 == 0 ? ParticleTypes.END_ROD : ParticleTypes.FLAME;
 				case TUNNEL -> i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.END_ROD;
+				case SHRINE -> i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.CAMPFIRE_COSY_SMOKE;
 			};
 			client.world.addParticleClient(pt, cx, cy + (s.type == StrikeType.SINGULARITY ? 9.0 : 0.0), cz, Math.cos(a) * sp, vy, Math.sin(a) * sp);
 		}

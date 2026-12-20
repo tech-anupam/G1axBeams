@@ -12,7 +12,8 @@ public enum StrikeType {
 	CHRONO(3, "chrono_spire", "chrono", 180, 110, 32, 220, 0x2DD4BF, "TIME STOP"),
 	TEMPEST(4, "tempest_relay", "tempest", 195, 148, 36, 230, 0x38BDF8, "STORM CALL"),
 	ADAPTATION(5, "adaptation_wheel", "adaptation", 210, 108, 40, 260, 0xFACC15, "WHEEL"),
-	TUNNEL(6, "tunnel_arrow", "tunnel", 200, 56, 30, 200, 0xFB7185, "TUNNEL ARROW");
+	TUNNEL(6, "tunnel_arrow", "tunnel", 200, 56, 30, 200, 0xFB7185, "TUNNEL ARROW"),
+	SHRINE(7, "cursed_shrine", "shrine", 230, 96, 44, 280, 0xDC2626, "SHRINE");
 
 	public final int id;
 	public final String itemName;
