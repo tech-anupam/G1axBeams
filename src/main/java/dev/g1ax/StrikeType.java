@@ -8,10 +8,10 @@ import net.minecraft.util.Identifier;
 import java.util.Locale;
 
 public enum StrikeType {
-	STARFALL(0, "starfall_designator", "starfall", "asteroid_crash", "Asteroid Crash", 190, 68, 46, 220, 2, 0xF97316, "ASTEROID"),
+	STARFALL(0, "starfall_designator", "starfall", "asteroid_crash", "Asteroid Crash", 440, 280, 48, 220, 2, 0xF97316, "ASTEROID"),
 	SINGULARITY(1, "event_horizon_lens", "singularity", "black_hole", "Black Hole", 260, 160, 64, 260, 1, 0xA855F7, "BLACK HOLE"),
 	HELIOS(2, "helios_lance", "helios", "solar_beam", "Solar Beam", 200, 98, 42, 240, 2, 0xFDE047, "SOLAR BEAM"),
-	CHRONO(3, "chrono_spire", "chrono", "time_stop", "Time Stop", 230, 140, 40, 220, 3, 0x2DD4BF, "TIME STOP"),
+	CHRONO(3, "chrono_spire", "chrono", "time_stop", "Time Stop", 290, 200, 42, 220, 3, 0x2DD4BF, "TIME STOP"),
 	TEMPEST(4, "tempest_relay", "tempest", "storm_call", "Storm Call", 205, 148, 44, 230, 3, 0x38BDF8, "STORM CALL"),
 	TUNNEL(5, "tunnel_arrow", "tunnel", "tunnel_arrow", "Tunnel Arrow", 210, 54, 34, 200, 4, 0xFB7185, "TUNNEL ARROW"),
 	SHRINE(6, "cursed_shrine", "shrine", "cursed_shrine", "Cursed Shrine", 260, 140, 56, 280, 1, 0xDC2626, "SHRINE");

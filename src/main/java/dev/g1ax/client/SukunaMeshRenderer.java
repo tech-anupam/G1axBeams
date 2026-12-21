@@ -4,7 +4,9 @@ import dev.g1ax.G1axbeams;
 import dev.g1ax.StrikeType;
 import dev.g1ax.entity.SukunaBossEntity;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.client.gl.Framebuffer;
 import net.minecraft.client.render.Camera;
+import net.minecraft.client.texture.GlTexture;
 import net.minecraft.client.texture.NativeImage;
 import net.minecraft.entity.Entity;
 import net.minecraft.resource.Resource;
@@ -49,19 +51,26 @@ public final class SukunaMeshRenderer {
 	private static int ebo = 0;
 	private static int texId = 0;
 	private static int indexCount = 0;
+	private static int srcFbo = 0;
+	private static int cachedSrcColorId = -1;
+	private static int cachedSrcDepthId = -1;
 	private static boolean failed = false;
+	private static boolean loggedFirstDraw = false;
 
 	private static int uViewProj = -1;
 	private static int uWorldOffset = -1;
 	private static int uScale = -1;
 	private static int uYaw = -1;
 	private static int uAnimTime = -1;
+	private static int uStrikeTime = -1;
 	private static int uPoseMode = -1;
 	private static int uAlpha = -1;
 	private static int uCamDir = -1;
 	private static int uAlbedo = -1;
 
 	private static final FloatBuffer MAT_BUF = BufferUtils.createFloatBuffer(16);
+	private static final IntBuffer VIEWPORT_BUF = BufferUtils.createIntBuffer(4);
+	private static final ByteBuffer MASK_BUF = BufferUtils.createByteBuffer(4);
 	private static final Matrix4f VIEW_MAT = new Matrix4f();
 	private static final Matrix4f VIEW_PROJ = new Matrix4f();
 	private static final Quaternionf CONJ_ROT = new Quaternionf();
@@ -90,10 +99,22 @@ public final class SukunaMeshRenderer {
 			return;
 		}
 
+		Framebuffer fb = client.getFramebuffer();
+		if (!(fb.getColorAttachment() instanceof GlTexture colorTex) || !(fb.getDepthAttachment() instanceof GlTexture depthTex)) {
+			return;
+		}
+		int w = fb.textureWidth;
+		int h = fb.textureHeight;
+		if (w <= 0 || h <= 0) {
+			return;
+		}
+
 		if (!ensureInitialized(client)) {
 			return;
 		}
 
+		int prevReadFbo = GL11.glGetInteger(GL30.GL_READ_FRAMEBUFFER_BINDING);
+		int prevDrawFbo = GL11.glGetInteger(GL30.GL_DRAW_FRAMEBUFFER_BINDING);
 		int prevProgram = GL11.glGetInteger(GL20.GL_CURRENT_PROGRAM);
 		int prevVao = GL11.glGetInteger(GL30.GL_VERTEX_ARRAY_BINDING);
 		int prevActiveTex = GL11.glGetInteger(GL13.GL_ACTIVE_TEXTURE);
@@ -101,11 +122,25 @@ public final class SukunaMeshRenderer {
 		boolean prevDepthMask = GL11.glGetBoolean(GL11.GL_DEPTH_WRITEMASK);
 		boolean prevBlend = GL11.glIsEnabled(GL11.GL_BLEND);
 		boolean prevCull = GL11.glIsEnabled(GL11.GL_CULL_FACE);
+		boolean prevScissor = GL11.glIsEnabled(GL11.GL_SCISSOR_TEST);
+		boolean prevStencil = GL11.glIsEnabled(GL11.GL_STENCIL_TEST);
+		VIEWPORT_BUF.clear();
+		GL11.glGetIntegerv(GL11.GL_VIEWPORT, VIEWPORT_BUF);
+		MASK_BUF.clear();
+		GL11.glGetBooleanv(GL11.GL_COLOR_WRITEMASK, MASK_BUF);
 		GL13.glActiveTexture(GL13.GL_TEXTURE0);
 		int prevTex0 = GL11.glGetInteger(GL11.GL_TEXTURE_BINDING_2D);
 		int prevSampler0 = GL11.glGetInteger(GL33.GL_SAMPLER_BINDING);
 
 		try {
+			int mainFbo = ensureSourceFbo(colorTex.getGlId(), depthTex.getGlId());
+			GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, mainFbo);
+			GL11.glDrawBuffer(GL30.GL_COLOR_ATTACHMENT0);
+			GL11.glViewport(0, 0, w, h);
+			GL11.glDisable(GL11.GL_SCISSOR_TEST);
+			GL11.glDisable(GL11.GL_STENCIL_TEST);
+			GL11.glColorMask(true, true, true, true);
+
 			camera.getRotation().conjugate(CONJ_ROT);
 			VIEW_MAT.identity().rotation(CONJ_ROT);
 			VIEW_PROJ.set(projMatrix).mul(VIEW_MAT);
@@ -128,13 +163,19 @@ public final class SukunaMeshRenderer {
 			GL11.glBlendFunc(GL11.GL_SRC_ALPHA, GL11.GL_ONE_MINUS_SRC_ALPHA);
 			GL30.glBindVertexArray(vao);
 
+			while (GL11.glGetError() != GL11.GL_NO_ERROR) {
+			}
+
 			if (strikeShrine) {
 				float age = strike.ageTicks + tickDelta;
-				float rise = Math.min(1.0f, age / 28.0f);
+				float st = age / 20.0f;
+				float rise = Math.min(1.0f, age / 22.0f);
 				float ease = 1.0f - (1.0f - rise) * (1.0f - rise) * (1.0f - rise);
+				float spin = (1.0f - ease) * -0.75f;
 				float fadeOut = age > 168.0f ? Math.max(0.0f, (196.0f - age) / 28.0f) : 1.0f;
-				Vec3d pos = new Vec3d(strike.origin.getX() + 0.5, strike.origin.getY() + 1.0 - (1.0f - ease) * 14.0, strike.origin.getZ() + 14.5);
-				drawInstance(camPos, pos, 28.0f, 0.0f, 2, fadeOut);
+				Vec3d pos = new Vec3d(strike.origin.getX() + 0.5, strike.origin.getY() + 1.0 - (1.0f - ease) * 16.0, strike.origin.getZ() + 14.5);
+				GL20.glUniform1f(uStrikeTime, st);
+				drawInstance(camPos, pos, 28.0f, spin, 2, fadeOut);
 			}
 
 			for (SukunaBossEntity boss : bosses) {
@@ -143,6 +184,7 @@ public final class SukunaMeshRenderer {
 				double bz = MathHelper.lerp(tickDelta, boss.lastRenderZ, boss.getZ());
 				float yawDeg = MathHelper.lerpAngleDegrees(tickDelta, boss.lastBodyYaw, boss.bodyYaw);
 				float yawRad = (float) Math.toRadians(-yawDeg);
+				GL20.glUniform1f(uStrikeTime, 0.0f);
 				drawInstance(camPos, new Vec3d(bx, by, bz), 4.2f, yawRad, 0, 1.0f);
 			}
 
@@ -153,7 +195,16 @@ public final class SukunaMeshRenderer {
 				double dz = camPos.z - pos.z;
 				float yawRad = (float) Math.atan2(dx, dz);
 				GL11.glDepthMask(false);
+				GL20.glUniform1f(uStrikeTime, ClientStrikeState.getAimTime(tickDelta));
 				drawInstance(camPos, pos, 18.0f, yawRad, 1, 0.88f);
+			}
+
+			if (!loggedFirstDraw) {
+				loggedFirstDraw = true;
+				int err = GL11.glGetError();
+				int fboStat = GL30.glCheckFramebufferStatus(GL30.GL_FRAMEBUFFER);
+				LOGGER.info("Sukuna first draw: aim={}, strike={}, bosses={}, fbo=0x{}, err=0x{}, idx={}",
+					aimShrine, strikeShrine, bosses.size(), Integer.toHexString(fboStat), Integer.toHexString(err), indexCount);
 			}
 		} catch (Throwable t) {
 			failed = true;
@@ -165,11 +216,31 @@ public final class SukunaMeshRenderer {
 			GL11.glBindTexture(GL11.GL_TEXTURE_2D, prevTex0);
 			GL33.glBindSampler(0, prevSampler0);
 			GL13.glActiveTexture(prevActiveTex);
+			GL30.glBindFramebuffer(GL30.GL_READ_FRAMEBUFFER, prevReadFbo);
+			GL30.glBindFramebuffer(GL30.GL_DRAW_FRAMEBUFFER, prevDrawFbo);
+			GL11.glViewport(VIEWPORT_BUF.get(0), VIEWPORT_BUF.get(1), VIEWPORT_BUF.get(2), VIEWPORT_BUF.get(3));
+			GL11.glColorMask(MASK_BUF.get(0) != 0, MASK_BUF.get(1) != 0, MASK_BUF.get(2) != 0, MASK_BUF.get(3) != 0);
 			GL11.glDepthMask(prevDepthMask);
 			if (prevDepthTest) GL11.glEnable(GL11.GL_DEPTH_TEST); else GL11.glDisable(GL11.GL_DEPTH_TEST);
 			if (prevBlend) GL11.glEnable(GL11.GL_BLEND); else GL11.glDisable(GL11.GL_BLEND);
 			if (prevCull) GL11.glEnable(GL11.GL_CULL_FACE); else GL11.glDisable(GL11.GL_CULL_FACE);
+			if (prevScissor) GL11.glEnable(GL11.GL_SCISSOR_TEST); else GL11.glDisable(GL11.GL_SCISSOR_TEST);
+			if (prevStencil) GL11.glEnable(GL11.GL_STENCIL_TEST); else GL11.glDisable(GL11.GL_STENCIL_TEST);
 		}
+	}
+
+	private static int ensureSourceFbo(int colorId, int depthId) {
+		if (srcFbo == 0) {
+			srcFbo = GL30.glGenFramebuffers();
+		}
+		if (colorId != cachedSrcColorId || depthId != cachedSrcDepthId) {
+			GL30.glBindFramebuffer(GL30.GL_FRAMEBUFFER, srcFbo);
+			GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_COLOR_ATTACHMENT0, GL11.GL_TEXTURE_2D, colorId, 0);
+			GL30.glFramebufferTexture2D(GL30.GL_FRAMEBUFFER, GL30.GL_DEPTH_ATTACHMENT, GL11.GL_TEXTURE_2D, depthId, 0);
+			cachedSrcColorId = colorId;
+			cachedSrcDepthId = depthId;
+		}
+		return srcFbo;
 	}
 
 	private static void drawInstance(Vec3d camPos, Vec3d worldPos, float scale, float yawRad, int poseMode, float alpha) {
@@ -220,6 +291,7 @@ public final class SukunaMeshRenderer {
 		uScale = GL20.glGetUniformLocation(program, "uScale");
 		uYaw = GL20.glGetUniformLocation(program, "uYaw");
 		uAnimTime = GL20.glGetUniformLocation(program, "uAnimTime");
+		uStrikeTime = GL20.glGetUniformLocation(program, "uStrikeTime");
 		uPoseMode = GL20.glGetUniformLocation(program, "uPoseMode");
 		uAlpha = GL20.glGetUniformLocation(program, "uAlpha");
 		uCamDir = GL20.glGetUniformLocation(program, "uCamDir");
@@ -271,6 +343,7 @@ public final class SukunaMeshRenderer {
 			GL20.glEnableVertexAttribArray(2);
 			GL20.glVertexAttribPointer(2, 2, GL11.GL_FLOAT, false, stride, 24L);
 			GL30.glBindVertexArray(0);
+			LOGGER.info("Loaded Sukuna mesh: {} verts, {} tris", nv, nt);
 			return true;
 		} catch (Throwable t) {
 			LOGGER.error("Failed loading Sukuna mesh", t);
@@ -307,6 +380,7 @@ public final class SukunaMeshRenderer {
 			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_MAG_FILTER, GL11.GL_LINEAR);
 			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_S, GL12.GL_CLAMP_TO_EDGE);
 			GL11.glTexParameteri(GL11.GL_TEXTURE_2D, GL11.GL_TEXTURE_WRAP_T, GL12.GL_CLAMP_TO_EDGE);
+			LOGGER.info("Loaded Sukuna texture: {}x{}", w, h);
 			return true;
 		} catch (Throwable t) {
 			LOGGER.error("Failed loading Sukuna texture", t);

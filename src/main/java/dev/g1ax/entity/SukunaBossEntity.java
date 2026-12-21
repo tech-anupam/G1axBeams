@@ -45,12 +45,12 @@ public class SukunaBossEntity extends HostileEntity {
 
 	public static DefaultAttributeContainer.Builder createBossAttributes() {
 		return HostileEntity.createHostileAttributes()
-			.add(EntityAttributes.MAX_HEALTH, 450.0)
-			.add(EntityAttributes.ATTACK_DAMAGE, 16.0)
-			.add(EntityAttributes.MOVEMENT_SPEED, 0.34)
-			.add(EntityAttributes.FOLLOW_RANGE, 64.0)
-			.add(EntityAttributes.ARMOR, 14.0)
-			.add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.85);
+			.add(EntityAttributes.MAX_HEALTH, 220.0)
+			.add(EntityAttributes.ATTACK_DAMAGE, 10.0)
+			.add(EntityAttributes.MOVEMENT_SPEED, 0.32)
+			.add(EntityAttributes.FOLLOW_RANGE, 56.0)
+			.add(EntityAttributes.ARMOR, 8.0)
+			.add(EntityAttributes.KNOCKBACK_RESISTANCE, 0.65);
 	}
 
 	@Override
@@ -91,7 +91,7 @@ public class SukunaBossEntity extends HostileEntity {
 				world.spawnParticles(ParticleTypes.CRIMSON_SPORE, this.getX(), this.getY() + 2.0, this.getZ(), 24, 3.0, 2.5, 3.0, 0.2);
 			}
 			if (!(target instanceof PlayerEntity p && (p.isCreative() || p.isSpectator()))) {
-				target.damage(world, world.getDamageSources().mobAttack(this), enraged ? 20.0f : 14.0f);
+				target.damage(world, world.getDamageSources().mobAttack(this), enraged ? 13.0f : 9.0f);
 			}
 		}
 	}
@@ -113,10 +113,16 @@ public class SukunaBossEntity extends HostileEntity {
 		super.onDeath(damageSource);
 		if (this.getEntityWorld() instanceof ServerWorld sw) {
 			this.bossBar.clearPlayers();
-			dropStack(sw, StrikeLoot.createSukunaDrop(sw));
-			dropStack(sw, StrikeLoot.createSukunaFinger());
-			dropStack(sw, new ItemStack(Items.NETHER_STAR, 2));
-			dropStack(sw, new ItemStack(Items.ENCHANTED_GOLDEN_APPLE, 3));
+			if (sw.random.nextFloat() < 0.25f) {
+				dropStack(sw, StrikeLoot.createSukunaDrop(sw));
+			}
+			dropStack(sw, StrikeLoot.createSukunaFinger(1 + sw.random.nextInt(2)));
+			if (sw.random.nextFloat() < 0.45f) {
+				dropStack(sw, new ItemStack(Items.NETHER_STAR, 1));
+			}
+			if (sw.random.nextFloat() < 0.35f) {
+				dropStack(sw, new ItemStack(Items.GOLDEN_APPLE, 1 + sw.random.nextInt(2)));
+			}
 		}
 	}
 

@@ -51,6 +51,8 @@ public final class ClientStrikeState {
 	private static boolean aimHit = false;
 	private static BlockPos aimBlock = BlockPos.ORIGIN;
 	private static int aimEntityId = -1;
+	private static float aimDanger = 0.0f;
+	private static int dangerHeartbeat = 0;
 	private static float trauma = 0.0f;
 	private static float flash = 0.0f;
 	private static float impactFrame = 0.0f;
@@ -111,11 +113,14 @@ public final class ClientStrikeState {
 			if (aimHit) {
 				spawnAimParticles(client);
 			}
+			updateAimDanger(client);
 		} else {
 			aiming = false;
 			aimTicks = 0;
 			aimHit = false;
 			aimEntityId = -1;
+			aimDanger = 0.0f;
+			dangerHeartbeat = 0;
 		}
 
 		trauma = Math.max(0.0f, trauma - 0.025f);
@@ -142,7 +147,8 @@ public final class ClientStrikeState {
 				}
 			}
 			double dist = playerPos.distanceTo(Vec3d.ofCenter(s.origin));
-			if (dist < 280.0 && s.ageTicks < s.type.durationTicks * 0.92f) {
+			boolean chronoWalk = s.type == StrikeType.CHRONO && s.ageTicks > 48 && s.ageTicks < s.type.impactTick - 4;
+			if (!chronoWalk && dist < 280.0 && s.ageTicks < s.type.durationTicks * 0.92f) {
 				anyCinema = true;
 			}
 			float distScale = (float) Math.max(0.4, Math.min(1.0, 130.0 / Math.max(dist, 24.0)));
@@ -262,22 +268,22 @@ public final class ClientStrikeState {
 		float imp = s.type.impactTick / 20.0f;
 		switch (s.type) {
 			case STARFALL -> {
-				if (t < imp) {
-					float fallT = Math.max(0.0f, Math.min(1.0f, (t - 0.1f) / Math.max(imp - 0.1f, 0.1f)));
-					float p = (float) Math.pow(fallT, 1.35);
-					double mx = cx + 58.0 * (1.0 - p);
-					double my = cy + 145.0 * (1.0 - p) + 2.0 * p;
-					double mz = cz - 40.0 * (1.0 - p);
-					for (int i = 0; i < 20; i++) {
-						double ox = (client.world.random.nextDouble() - 0.5) * 12.0;
-						double oy = (client.world.random.nextDouble() - 0.5) * 12.0;
-						double oz = (client.world.random.nextDouble() - 0.5) * 12.0;
-						client.world.addParticleClient(i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, mx + ox, my + oy, mz + oz, 0.15, 0.35, -0.1);
+				if (t >= 6.5f && t < imp) {
+					float fallT = Math.max(0.0f, Math.min(1.0f, (t - 6.5f) / Math.max(imp - 6.5f, 0.1f)));
+					float p = (float) Math.pow(fallT, 1.32);
+					double mx = cx + 68.0 * (1.0 - p);
+					double my = cy + 165.0 * (1.0 - p) + 2.0 * p;
+					double mz = cz - 48.0 * (1.0 - p);
+					for (int i = 0; i < 24; i++) {
+						double ox = (client.world.random.nextDouble() - 0.5) * 14.0;
+						double oy = (client.world.random.nextDouble() - 0.5) * 14.0;
+						double oz = (client.world.random.nextDouble() - 0.5) * 14.0;
+						client.world.addParticleClient(i % 3 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, mx + ox, my + oy, mz + oz, 0.18, 0.4, -0.12);
 						if (i % 2 == 0) {
-							client.world.addParticleClient(ParticleTypes.CAMPFIRE_COSY_SMOKE, mx + ox * 1.5, my + oy * 1.5, mz + oz * 1.5, 0.08, 0.2, -0.05);
+							client.world.addParticleClient(ParticleTypes.CAMPFIRE_COSY_SMOKE, mx + ox * 1.5, my + oy * 1.5, mz + oz * 1.5, 0.1, 0.24, -0.06);
 						}
 					}
-				} else {
+				} else if (t >= imp) {
 					for (int i = 0; i < 16; i++) {
 						double a = client.world.random.nextDouble() * Math.PI * 2.0;
 						double r = client.world.random.nextDouble() * 24.0;
@@ -430,7 +436,7 @@ public final class ClientStrikeState {
 		Vec3d eye = client.player.getCameraPosVec(tickDelta);
 		Vec3d look = client.player.getRotationVec(tickDelta);
 		Vec3d end = eye.add(look.multiply(maxRange));
-		HitResult blockHr = client.player.raycast(maxRange, tickDelta, false);
+		HitResult blockHr = client.player.raycast(maxRange, tickDelta, true);
 		double maxDistSq = maxRange * maxRange;
 		if (blockHr != null && blockHr.getType() != HitResult.Type.MISS) {
 			maxDistSq = blockHr.getPos().squaredDistanceTo(eye);
@@ -449,6 +455,31 @@ public final class ClientStrikeState {
 			aimHit = false;
 			aimEntityId = -1;
 		}
+	}
+
+	private static void updateAimDanger(MinecraftClient client) {
+		if (!aimHit || client.player == null || client.player.isCreative() || client.player.isSpectator() || aimType == StrikeType.CHRONO) {
+			aimDanger = 0.0f;
+			dangerHeartbeat = 0;
+			return;
+		}
+		double warnR = aimType.radius + 8.0;
+		double dist = client.player.getEntityPos().distanceTo(Vec3d.ofCenter(aimBlock));
+		if (dist <= warnR) {
+			aimDanger = (float) Math.max(0.25, Math.min(1.0, 1.0 - (dist / warnR)));
+			dangerHeartbeat--;
+			if (dangerHeartbeat <= 0) {
+				dangerHeartbeat = Math.max(8, (int) Math.round(22.0 - aimDanger * 14.0));
+				client.player.playSound(net.minecraft.sound.SoundEvents.ENTITY_WARDEN_HEARTBEAT, 0.85f * aimDanger + 0.25f, 0.75f + aimDanger * 0.45f);
+			}
+		} else {
+			aimDanger = 0.0f;
+			dangerHeartbeat = 0;
+		}
+	}
+
+	public static float getAimDanger() {
+		return aimDanger;
 	}
 
 	public static int getAimEntityId() {

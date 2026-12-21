@@ -23,6 +23,7 @@ public final class ActiveStrike {
 	public final Set<UUID> frozenEntities = new HashSet<>();
 	public final Map<UUID, net.minecraft.util.math.Vec3d> frozenVelocities = new HashMap<>();
 	public final Set<UUID> orbitingBlocks = new HashSet<>();
+	public final Set<UUID> friendlyEntities = new HashSet<>();
 	public int subStrikeMask = 0;
 	public boolean impactDone = false;
 	public int templePlaced = 0;

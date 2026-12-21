@@ -36,7 +36,7 @@ public abstract class CameraMixin {
 			float st = (strike.ageTicks + tickProgress) / 20.0f;
 			float imp = strike.type.impactTick / 20.0f;
 			float dur = strike.type.durationTicks / 20.0f;
-			if (st < dur * 0.92f) {
+			if (st < dur * 0.92f && !(strike.type == StrikeType.CHRONO && st > 2.4f && st < imp - 0.2f)) {
 				Vec3d target = Vec3d.ofCenter(strike.origin);
 				if (pos.distanceTo(target) < 280.0) {
 					int variant = Math.floorMod((int) (strike.seed ^ (strike.seed >>> 32)), 3);
@@ -50,22 +50,49 @@ public abstract class CameraMixin {
 					Vec3d lookAt;
 
 					if (strike.type == StrikeType.SHRINE) {
-						if (st < 2.25f) {
-							float p = st / 2.25f;
-							cinePos = target.add(Math.sin(p * 1.1) * 18.0, 3.5 + p * 12.0, 56.0 - p * 10.0);
-							lookAt = target.add(0.0, 6.0 + p * 12.5, 14.5);
+						if (st < 1.3f) {
+							float p = st / 1.3f;
+							cinePos = target.add(Math.sin(p * 1.2) * 14.0, 3.0 + p * 6.0, 48.0 - p * 8.0);
+							lookAt = target.add(0.0, 4.0 + p * 12.0, 14.5);
+						} else if (st < 2.9f) {
+							float p = (st - 1.3f) / 1.6f;
+							cinePos = target.add(24.0 * (1.0 - p * 0.4), 16.0 + p * 4.0, 46.0 + p * 12.0);
+							lookAt = target.add(0.0, 17.5, 11.5);
 						} else if (st < imp) {
-							float p = (st - 2.25f) / Math.max(imp - 2.25f, 0.1f);
-							cinePos = target.add(46.0 * signX * (1.0 - p * 0.22), 18.0 + p * 26.0, 66.0 + p * 18.0);
-							lookAt = target.add(0.0, 18.0, 6.0);
+							float p = (st - 2.9f) / Math.max(imp - 2.9f, 0.1f);
+							cinePos = target.add(46.0 * signX * (1.0 - p * 0.3), 18.0 + p * 26.0, 68.0 + p * 16.0);
+							lookAt = target.add(0.0, 17.0, 4.0);
 						} else if (st < imp + 2.8f) {
 							float p = (st - imp) / 2.8f;
-							cinePos = target.add(-52.0 * signX + p * 104.0 * signX, 14.0 + Math.sin(p * 3.14) * 14.0, 72.0);
+							cinePos = target.add(-52.0 * signX + p * 104.0 * signX, 14.0 + Math.sin(p * 3.14) * 14.0, 74.0);
 							lookAt = target.add(0.0, 16.0, 2.0);
 						} else {
 							float post = st - (imp + 2.8f);
 							cinePos = target.add(-68.0 * signX, 48.0 + post * 8.0, 78.0 + post * 10.0);
 							lookAt = target.add(0.0, 14.0, 0.0);
+						}
+					} else if (strike.type == StrikeType.STARFALL) {
+						if (st < 6.5f) {
+							cinePos = target.add(-88.0, 130.0, 88.0);
+							lookAt = target;
+						} else if (st < 10.2f) {
+							float p = (st - 6.5f) / 3.7f;
+							float fp = (float) Math.pow(p * 0.48f, 1.32);
+							Vec3d meteor = target.add(68.0 * (1.0 - fp), 165.0 * (1.0 - fp) + 2.0 * fp, -48.0 * (1.0 - fp));
+							cinePos = meteor.add(32.0 * signX, 10.0, 34.0 * signZ);
+							lookAt = target.lerp(meteor, 0.55);
+						} else if (st < imp) {
+							float p = (st - 10.2f) / Math.max(imp - 10.2f, 0.1f);
+							cinePos = target.add(-48.0 * signX + p * 12.0 * signX, 4.5 + p * 3.0, 56.0 * signZ);
+							lookAt = target.add(16.0 * (1.0 - p), 52.0 * (1.0 - p) + 8.0, -10.0 * (1.0 - p));
+						} else if (st < imp + 2.8f) {
+							float push = (st - imp) * 24.0f;
+							cinePos = target.add((48.0 + push) * signX, 16.0 + push * 0.45, (48.0 + push) * signZ);
+							lookAt = target.add(0.0, 14.0, 0.0);
+						} else {
+							float post = st - (imp + 2.8f);
+							cinePos = target.add((-68.0 - post * 10.0) * signX, 52.0 + post * 10.0, (-72.0 - post * 10.0) * signZ);
+							lookAt = target.add(0.0, 8.0, 0.0);
 						}
 					} else if (strike.type == StrikeType.TUNNEL) {
 						if (st < imp) {

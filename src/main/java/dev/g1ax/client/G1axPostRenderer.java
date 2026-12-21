@@ -63,6 +63,7 @@ public final class G1axPostRenderer {
 	private static int uAimType = -1;
 	private static int uAimHit = -1;
 	private static int uAimLocked = -1;
+	private static int uAimDanger = -1;
 	private static int uStrikeCamOffset = -1;
 	private static int uStrikeActive = -1;
 	private static int uStrikeTime = -1;
@@ -226,6 +227,7 @@ public final class G1axPostRenderer {
 			GL20.glUniform1i(uAimType, ClientStrikeState.getAimType().id);
 			GL20.glUniform1f(uAimHit, ClientStrikeState.isAimHit() ? 1.0f : 0.0f);
 			GL20.glUniform1f(uAimLocked, ClientStrikeState.getAimEntityId() >= 0 ? 1.0f : 0.0f);
+			GL20.glUniform1f(uAimDanger, ClientStrikeState.getAimDanger());
 
 			if (strike != null) {
 				GL20.glUniform3f(uStrikeCamOffset,
@@ -417,6 +419,7 @@ public final class G1axPostRenderer {
 		uAimType = GL20.glGetUniformLocation(program, "uAimType");
 		uAimHit = GL20.glGetUniformLocation(program, "uAimHit");
 		uAimLocked = GL20.glGetUniformLocation(program, "uAimLocked");
+		uAimDanger = GL20.glGetUniformLocation(program, "uAimDanger");
 		uStrikeCamOffset = GL20.glGetUniformLocation(program, "uStrikeCamOffset");
 		uStrikeActive = GL20.glGetUniformLocation(program, "uStrikeActive");
 		uStrikeTime = GL20.glGetUniformLocation(program, "uStrikeTime");
