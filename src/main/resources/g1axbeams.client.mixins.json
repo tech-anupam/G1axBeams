@@ -6,7 +6,9 @@
 		"GameRendererMixin",
 		"CameraMixin",
 		"MouseMixin",
-		"MinecraftClientMixin"
+		"MinecraftClientMixin",
+		"ClientWorldMixin",
+		"InGameHudMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

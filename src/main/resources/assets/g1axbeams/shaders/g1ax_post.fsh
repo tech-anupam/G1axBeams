@@ -12,6 +12,7 @@ uniform float uAimActive;
 uniform float uAimTime;
 uniform int uAimType;
 uniform float uAimHit;
+uniform float uAimLocked;
 uniform vec3 uStrikeCamOffset;
 uniform float uStrikeActive;
 uniform float uStrikeTime;
@@ -127,8 +128,9 @@ vec3 sampleChromaRot(vec2 uv, float strength, float angle) {
 
 vec3 renderBlockTarget(vec3 col, vec3 startP, vec3 endP, vec3 rd, float sceneDist, vec3 accent, float rMax, float t, int type) {
 	float d = length(endP.xz);
-	float cube = 0.14 / max(sdTargetCube(endP), 0.04);
-	col += accent * clamp(cube, 0.0, 2.2) * 0.8;
+	vec3 lockCol = uAimLocked > 0.5 ? vec3(1.0, 0.22, 0.22) : accent;
+	float cube = (uAimLocked > 0.5 ? 0.24 : 0.14) / max(sdTargetCube(endP), 0.04);
+	col += lockCol * clamp(cube, 0.0, 2.8) * (uAimLocked > 0.5 ? 1.05 + 0.35 * sin(t * 16.0) : 0.8);
 
 	if (type == 0) {
 		float bull = 0.55 / max(min(abs(d - rMax), min(abs(d - 22.0), abs(d - 7.0))), 0.1);

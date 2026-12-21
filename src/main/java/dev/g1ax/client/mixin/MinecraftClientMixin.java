@@ -44,9 +44,10 @@ public class MinecraftClientMixin {
 			return;
 		}
 		BlockPos target = ClientStrikeState.getAimBlock();
+		int lockedEntityId = ClientStrikeState.getAimEntityId();
 		interactionManager.stopUsingItem(player);
 		item.applyCooldown(player, active);
 		ClientStrikeState.onLocalFire(item.getStrikeType(), target);
-		ClientPlayNetworking.send(new FireStrikePayload((byte) item.getStrikeType().id, target));
+		ClientPlayNetworking.send(new FireStrikePayload((byte) item.getStrikeType().id, target, lockedEntityId));
 	}
 }

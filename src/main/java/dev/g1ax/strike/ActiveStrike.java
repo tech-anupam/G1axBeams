@@ -12,17 +12,18 @@ import java.util.UUID;
 public final class ActiveStrike {
 	public final int uid;
 	public final StrikeType type;
-	public final BlockPos origin;
+	public BlockPos origin;
 	public final RegistryKey<World> dimension;
 	public final int startTick;
 	public final long seed;
 	public final UUID owner;
+	public final int lockedEntityId;
 	public final Set<UUID> frozenEntities = new HashSet<>();
 	public final Set<UUID> orbitingBlocks = new HashSet<>();
 	public int subStrikeMask = 0;
 	public boolean impactDone = false;
 
-	public ActiveStrike(int uid, StrikeType type, BlockPos origin, RegistryKey<World> dimension, int startTick, long seed, UUID owner) {
+	public ActiveStrike(int uid, StrikeType type, BlockPos origin, RegistryKey<World> dimension, int startTick, long seed, UUID owner, int lockedEntityId) {
 		this.uid = uid;
 		this.type = type;
 		this.origin = origin;
@@ -30,6 +31,7 @@ public final class ActiveStrike {
 		this.startTick = startTick;
 		this.seed = seed;
 		this.owner = owner;
+		this.lockedEntityId = lockedEntityId;
 	}
 
 	public static double tempestOffsetX(long seed, int index) {

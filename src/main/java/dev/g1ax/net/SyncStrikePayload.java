@@ -10,7 +10,7 @@ import net.minecraft.registry.RegistryKeys;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
-public record SyncStrikePayload(int strikeUid, byte strikeId, BlockPos targetPos, long seed, RegistryKey<World> dimension) implements CustomPayload {
+public record SyncStrikePayload(int strikeUid, byte strikeId, BlockPos targetPos, long seed, RegistryKey<World> dimension, int lockedEntityId) implements CustomPayload {
 	public static final Id<SyncStrikePayload> ID = new Id<>(G1axbeams.id("sync_strike"));
 	public static final PacketCodec<ByteBuf, SyncStrikePayload> CODEC = PacketCodec.tuple(
 		PacketCodecs.INTEGER, SyncStrikePayload::strikeUid,
@@ -18,6 +18,7 @@ public record SyncStrikePayload(int strikeUid, byte strikeId, BlockPos targetPos
 		BlockPos.PACKET_CODEC, SyncStrikePayload::targetPos,
 		PacketCodecs.VAR_LONG, SyncStrikePayload::seed,
 		RegistryKey.createPacketCodec(RegistryKeys.WORLD), SyncStrikePayload::dimension,
+		PacketCodecs.INTEGER, SyncStrikePayload::lockedEntityId,
 		SyncStrikePayload::new
 	);
 

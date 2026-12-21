@@ -52,7 +52,7 @@ public class G1axbeams implements ModInitializer {
 					match.damage(1, player, hand);
 				}
 				ServerWorld world = (ServerWorld) player.getEntityWorld();
-				StrikeManager.trigger(world, type, payload.targetPos(), player.getUuid());
+				StrikeManager.trigger(world, type, payload.targetPos(), player.getUuid(), payload.lockedEntityId());
 			});
 		});
 

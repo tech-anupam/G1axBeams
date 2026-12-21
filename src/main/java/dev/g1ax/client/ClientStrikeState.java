@@ -4,12 +4,17 @@ import dev.g1ax.StrikeType;
 import dev.g1ax.item.BeamDesignatorItem;
 import dev.g1ax.strike.ActiveStrike;
 import net.minecraft.client.MinecraftClient;
+import net.minecraft.entity.Entity;
+import net.minecraft.entity.FallingBlockEntity;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.projectile.ProjectileUtil;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.hit.BlockHitResult;
 import net.minecraft.util.hit.EntityHitResult;
 import net.minecraft.util.hit.HitResult;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.Box;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.world.World;
 
@@ -21,19 +26,21 @@ public final class ClientStrikeState {
 	public static final class ClientStrike {
 		public final int uid;
 		public final StrikeType type;
-		public final BlockPos origin;
+		public BlockPos origin;
 		public final RegistryKey<World> dimension;
 		public final long seed;
+		public final int lockedEntityId;
 		public int ageTicks;
 		public boolean impactTriggered;
 		public int tempestMask;
 
-		public ClientStrike(int uid, StrikeType type, BlockPos origin, RegistryKey<World> dimension, long seed) {
+		public ClientStrike(int uid, StrikeType type, BlockPos origin, RegistryKey<World> dimension, long seed, int lockedEntityId) {
 			this.uid = uid;
 			this.type = type;
 			this.origin = origin;
 			this.dimension = dimension;
 			this.seed = seed;
+			this.lockedEntityId = lockedEntityId;
 		}
 	}
 
@@ -43,6 +50,7 @@ public final class ClientStrikeState {
 	private static boolean aiming = false;
 	private static boolean aimHit = false;
 	private static BlockPos aimBlock = BlockPos.ORIGIN;
+	private static int aimEntityId = -1;
 	private static float trauma = 0.0f;
 	private static float flash = 0.0f;
 	private static float impactFrame = 0.0f;
@@ -53,8 +61,8 @@ public final class ClientStrikeState {
 	private static int fireCooldown = 0;
 	private static long globalTick = 0;
 
-	public static void addStrike(int uid, StrikeType type, BlockPos pos, RegistryKey<World> dim, long seed) {
-		STRIKES.add(new ClientStrike(uid, type, pos.toImmutable(), dim, seed));
+	public static void addStrike(int uid, StrikeType type, BlockPos pos, RegistryKey<World> dim, long seed, int lockedEntityId) {
+		STRIKES.add(new ClientStrike(uid, type, pos.toImmutable(), dim, seed, lockedEntityId));
 	}
 
 	public static void clear() {
@@ -107,6 +115,7 @@ public final class ClientStrikeState {
 			aiming = false;
 			aimTicks = 0;
 			aimHit = false;
+			aimEntityId = -1;
 		}
 
 		trauma = Math.max(0.0f, trauma - 0.025f);
@@ -126,6 +135,12 @@ public final class ClientStrikeState {
 				continue;
 			}
 			s.ageTicks++;
+			if (!s.impactTriggered && s.lockedEntityId >= 0) {
+				Entity tracked = client.world.getEntityById(s.lockedEntityId);
+				if (tracked != null && tracked.isAlive()) {
+					s.origin = tracked.getBlockPos().toImmutable();
+				}
+			}
 			double dist = playerPos.distanceTo(Vec3d.ofCenter(s.origin));
 			if (dist < 280.0 && s.ageTicks < s.type.durationTicks * 0.92f) {
 				anyCinema = true;
@@ -400,18 +415,58 @@ public final class ClientStrikeState {
 	public static void updateAimRaycast(MinecraftClient client, float tickDelta) {
 		if (client.player == null) {
 			aimHit = false;
+			aimEntityId = -1;
 			return;
 		}
-		HitResult hr = client.player.raycast(260.0, tickDelta, false);
-		if (hr instanceof BlockHitResult bhr && hr.getType() == HitResult.Type.BLOCK) {
+		double maxRange = 260.0;
+		Vec3d eye = client.player.getCameraPosVec(tickDelta);
+		Vec3d look = client.player.getRotationVec(tickDelta);
+		Vec3d end = eye.add(look.multiply(maxRange));
+		HitResult blockHr = client.player.raycast(maxRange, tickDelta, false);
+		double maxDistSq = maxRange * maxRange;
+		if (blockHr != null && blockHr.getType() != HitResult.Type.MISS) {
+			maxDistSq = blockHr.getPos().squaredDistanceTo(eye);
+		}
+		Box box = client.player.getBoundingBox().stretch(look.multiply(maxRange)).expand(2.5);
+		EntityHitResult entityHr = ProjectileUtil.raycast(client.player, eye, end, box, e -> e.isAlive() && !e.isSpectator() && e != client.player, maxDistSq);
+		if (entityHr != null) {
 			aimHit = true;
+			aimEntityId = entityHr.getEntity().getId();
+			aimBlock = entityHr.getEntity().getBlockPos();
+		} else if (blockHr instanceof BlockHitResult bhr && blockHr.getType() == HitResult.Type.BLOCK) {
+			aimHit = true;
+			aimEntityId = -1;
 			aimBlock = bhr.getBlockPos();
-		} else if (hr instanceof EntityHitResult ehr && hr.getType() == HitResult.Type.ENTITY) {
-			aimHit = true;
-			aimBlock = ehr.getEntity().getBlockPos();
 		} else {
 			aimHit = false;
+			aimEntityId = -1;
 		}
+	}
+
+	public static int getAimEntityId() {
+		return aimEntityId;
+	}
+
+	public static boolean isEntityFrozenClient(Entity entity) {
+		if (entity instanceof PlayerEntity) {
+			return false;
+		}
+		RegistryKey<World> dim = entity.getEntityWorld().getRegistryKey();
+		for (ClientStrike s : STRIKES) {
+			if (s.type != StrikeType.CHRONO || s.dimension != dim) {
+				continue;
+			}
+			if (s.ageTicks >= 16 && s.ageTicks < s.type.impactTick) {
+				if (entity instanceof FallingBlockEntity && s.ageTicks < 44) {
+					return false;
+				}
+				double r = s.type.radius;
+				if (entity.getEntityPos().squaredDistanceTo(Vec3d.ofCenter(s.origin)) <= r * r) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	public static boolean isAiming() {

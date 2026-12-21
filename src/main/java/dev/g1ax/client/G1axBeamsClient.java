@@ -19,7 +19,8 @@ public class G1axBeamsClient implements ClientModInitializer {
 					StrikeType.byId(payload.strikeId()),
 					payload.targetPos(),
 					payload.dimension(),
-					payload.seed()
+					payload.seed(),
+					payload.lockedEntityId()
 				)
 			)
 		);

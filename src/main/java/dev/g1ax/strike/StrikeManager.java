@@ -89,12 +89,16 @@ public final class StrikeManager {
 	}
 
 	public static ActiveStrike trigger(ServerWorld world, StrikeType type, BlockPos target, UUID owner) {
+		return trigger(world, type, target, owner, -1);
+	}
+
+	public static ActiveStrike trigger(ServerWorld world, StrikeType type, BlockPos target, UUID owner, int lockedEntityId) {
 		int uid = NEXT_UID.getAndIncrement();
 		long seed = world.random.nextLong();
-		ActiveStrike strike = new ActiveStrike(uid, type, target.toImmutable(), world.getRegistryKey(), world.getServer().getTicks(), seed, owner);
+		ActiveStrike strike = new ActiveStrike(uid, type, target.toImmutable(), world.getRegistryKey(), world.getServer().getTicks(), seed, owner, lockedEntityId);
 		ACTIVE.add(strike);
 
-		SyncStrikePayload payload = new SyncStrikePayload(uid, (byte) type.id, strike.origin, seed, strike.dimension);
+		SyncStrikePayload payload = new SyncStrikePayload(uid, (byte) type.id, strike.origin, seed, strike.dimension, lockedEntityId);
 		for (ServerPlayerEntity player : world.getPlayers()) {
 			ServerPlayNetworking.send(player, payload);
 		}
@@ -155,6 +159,12 @@ public final class StrikeManager {
 	}
 
 	private static void tickStrike(ServerWorld world, ActiveStrike strike, int age) {
+		if (!strike.impactDone && strike.lockedEntityId >= 0) {
+			Entity tracked = world.getEntityById(strike.lockedEntityId);
+			if (tracked != null && tracked.isAlive()) {
+				strike.origin = tracked.getBlockPos().toImmutable();
+			}
+		}
 		Vec3d center = Vec3d.ofCenter(strike.origin);
 		switch (strike.type) {
 			case STARFALL -> tickStarfall(world, strike, center, age);
@@ -199,17 +209,17 @@ public final class StrikeManager {
 		Vec3d core = center.add(0.0, 18.0, 0.0);
 		int imp = strike.type.impactTick;
 		int shrinkStart = imp - 36;
-		if (age >= 12 && age < imp) {
-			double strength = (age - 12.0) / Math.max(imp - 12.0, 1.0);
+		if (age >= 8 && age < imp) {
+			double strength = (age - 8.0) / Math.max(imp - 8.0, 1.0);
 			boolean shrinking = age >= shrinkStart;
 			double shrinkP = shrinking ? (age - shrinkStart) / 36.0 : 0.0;
 
-			if (destructive && !shrinking && age % 2 == 0 && strike.orbitingBlocks.size() < 72) {
-				pullTerrainBlock(world, strike, center, core, 10.0 + strength * 30.0, 2);
+			if (destructive && !shrinking && strike.orbitingBlocks.size() < 180) {
+				pullTerrainBlock(world, strike, center, core, 10.0 + strength * 36.0, 10);
 			}
 
-			double targetOrbitR = shrinking ? Math.max(1.2, 16.0 * (1.0 - shrinkP)) : (18.0 - strength * 4.0);
-			double spinSpeed = shrinking ? 0.38 + shrinkP * 0.65 : 0.14 + strength * 0.22;
+			double targetOrbitR = shrinking ? Math.max(1.2, 16.0 * (1.0 - shrinkP)) : (18.0 - strength * 5.0);
+			double spinSpeed = shrinking ? 0.44 + shrinkP * 0.75 : 0.2 + strength * 0.28;
 
 			Iterator<UUID> bit = strike.orbitingBlocks.iterator();
 			while (bit.hasNext()) {
@@ -261,7 +271,7 @@ public final class StrikeManager {
 			world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, core.x, core.y, core.z, 24, 10.0, 10.0, 10.0, 0.0);
 			world.spawnParticles(ParticleTypes.END_ROD, core.x, core.y, core.z, 180, 6.0, 6.0, 6.0, 1.1);
 			releaseOrbitingBlocks(world, strike, core, 3.1, 1.2);
-			applyBlastDamage(world, strike, core, strike.type.radius + 18, 2200.0f, 4.0, 1.4);
+			applyBlastDamage(world, strike, core, strike.type.radius + 18, 180.0f, 3.8, 1.35);
 			if (destructive) {
 				carveSingularityCrater(world, strike, core);
 			}
@@ -380,7 +390,7 @@ public final class StrikeManager {
 			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.BLOCKS, 9.0f, 1.3f);
 			world.spawnParticles(ParticleTypes.SNOWFLAKE, center.x, center.y + 5.0, center.z, 160, 18.0, 10.0, 18.0, 0.45);
 			world.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, center.x, center.y + 4.0, center.z, 120, 14.0, 8.0, 14.0, 0.3);
-			applyBlastDamage(world, strike, center, radius + 8, 1200.0f, 3.0, 1.2);
+			applyBlastDamage(world, strike, center, radius + 8, 0.0f, 2.2, 0.85);
 			if (destructive) {
 				carveChronoFloor(world, strike);
 			}
@@ -448,21 +458,19 @@ public final class StrikeManager {
 							continue;
 						}
 						BlockPos p = bore.add(dx, dy, dz);
-						if (p.getY() <= minY || world.getBlockState(p).isOf(Blocks.BEDROCK)) {
+						BlockState current = world.getBlockState(p);
+						if (p.getY() <= minY || current.isAir() || current.isOf(Blocks.BEDROCK)) {
 							continue;
 						}
 						if (d2 >= (br - 1) * (br - 1)) {
-							Block mat = ((dx + dy + dz) & 3) == 0 ? Blocks.MAGMA_BLOCK : ((dy & 1) == 0 ? Blocks.OBSIDIAN : Blocks.GLOWSTONE);
+							Block mat = ((dx + dy + dz) & 3) == 0 ? Blocks.MAGMA_BLOCK : Blocks.OBSIDIAN;
 							world.setBlockState(p, mat.getDefaultState(), Block.NOTIFY_LISTENERS);
 						} else {
 							if (age % 5 == 0 && dx == 0 && dy == 2 && dz == 0) {
-								BlockState s = world.getBlockState(p);
-								if (!s.isAir()) {
-									FallingBlockEntity fb = FallingBlockEntity.spawnFromBlock(world, p, s);
-									fb.dropItem = false;
-									fb.setVelocity(bx * 0.8, 1.2, bz * 0.8);
-									fb.velocityDirty = true;
-								}
+								FallingBlockEntity fb = FallingBlockEntity.spawnFromBlock(world, p, current);
+								fb.dropItem = false;
+								fb.setVelocity(bx * 0.8, 1.2, bz * 0.8);
+								fb.velocityDirty = true;
 							} else {
 								world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
 							}
@@ -495,11 +503,12 @@ public final class StrikeManager {
 								continue;
 							}
 							BlockPos p = chamber.add(dx, dy, dz);
-							if (p.getY() <= minY || world.getBlockState(p).isOf(Blocks.BEDROCK)) {
+							BlockState cur = world.getBlockState(p);
+							if (p.getY() <= minY || cur.isAir() || cur.isOf(Blocks.BEDROCK)) {
 								continue;
 							}
 							if (d2 >= (cr - 1.3) * (cr - 1.3)) {
-								world.setBlockState(p, ((dx + dz) % 3 == 0 ? Blocks.GLOWSTONE : Blocks.CRYING_OBSIDIAN).getDefaultState(), Block.NOTIFY_LISTENERS);
+								world.setBlockState(p, ((dx + dz) % 3 == 0 ? Blocks.MAGMA_BLOCK : Blocks.CRYING_OBSIDIAN).getDefaultState(), Block.NOTIFY_LISTENERS);
 							} else {
 								world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
 							}
@@ -726,7 +735,7 @@ public final class StrikeManager {
 			}
 			double dist = Math.max(Math.sqrt(dSq), 0.5);
 			double falloff = 1.0 - (dist / radius);
-			if (entity instanceof LivingEntity) {
+			if (damage > 0.0f && entity instanceof LivingEntity) {
 				if (entity instanceof PlayerEntity p && p.isCreative()) {
 					continue;
 				}
@@ -901,6 +910,30 @@ public final class StrikeManager {
 			double a = ray * (Math.PI / 3.0);
 			double ca = Math.cos(a);
 			double sa = Math.sin(a);
+			int ox = o.getX() + (int) Math.round(ca * 21.0);
+			int oz = o.getZ() + (int) Math.round(sa * 21.0);
+			int baseY = Math.max(minY + 1, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, ox, oz));
+			for (int h = 0; h <= 22; h++) {
+				for (int px = -1; px <= 1; px++) {
+					for (int pz = -1; pz <= 1; pz++) {
+						if (h > 14 && (Math.abs(px) + Math.abs(pz) > 1)) {
+							continue;
+						}
+						BlockPos bp = new BlockPos(ox + px, baseY + h, oz + pz);
+						Block mat;
+						if (h >= 20) {
+							mat = Blocks.GLOWSTONE;
+						} else if (h % 5 == 0) {
+							mat = Blocks.GOLD_BLOCK;
+						} else if (Math.abs(px) == 1 && Math.abs(pz) == 1) {
+							mat = Blocks.POLISHED_BLACKSTONE;
+						} else {
+							mat = (h % 2 == 0) ? Blocks.QUARTZ_BLOCK : Blocks.YELLOW_STAINED_GLASS;
+						}
+						world.setBlockState(bp, mat.getDefaultState(), Block.NOTIFY_LISTENERS);
+					}
+				}
+			}
 			for (int dist = 16; dist <= r + 22; dist++) {
 				for (int w = -1; w <= 1; w++) {
 					int rx = o.getX() + (int) Math.round(ca * dist - sa * w);
@@ -908,7 +941,7 @@ public final class StrikeManager {
 					int sy = Math.max(minY + 1, world.getTopY(Heightmap.Type.MOTION_BLOCKING_NO_LEAVES, rx, rz) - 1);
 					BlockPos rp = new BlockPos(rx, sy, rz);
 					if (!world.getBlockState(rp).isOf(Blocks.BEDROCK)) {
-						world.setBlockState(rp, (dist % 3 == 0 ? Blocks.GLOWSTONE : Blocks.YELLOW_STAINED_GLASS).getDefaultState(), Block.NOTIFY_LISTENERS);
+						world.setBlockState(rp, (w == 0 && dist % 3 == 0 ? Blocks.GLOWSTONE : (w == 0 ? Blocks.GOLD_BLOCK : Blocks.YELLOW_STAINED_GLASS)).getDefaultState(), Block.NOTIFY_LISTENERS);
 					}
 				}
 			}
