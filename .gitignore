@@ -45,3 +45,7 @@ orbital-railgun-main/
 # raw recordings
 docs/assets/**/*.mkv
 docs/assets/recordings/
+
+# raw source models/structures
+sukuna.zip
+temple.mcstructure

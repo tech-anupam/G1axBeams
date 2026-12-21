@@ -286,18 +286,18 @@ public final class ClientStrikeState {
 				}
 			}
 			case SINGULARITY -> {
-				double coreY = cy + 18.0;
+				double coreY = cy + 22.0;
 				if (t < imp) {
 					float prog = t / Math.max(imp, 0.1f);
-					boolean shrink = t > imp - 1.8f;
-					double r = shrink ? Math.max(1.5, 16.0 * (imp - t) / 1.8) : 28.0 * (1.0 - prog * 0.45);
-					for (int i = 0; i < 24; i++) {
-						double a = t * (shrink ? 12.0 : 5.0) + i * (Math.PI * 2.0 / 24.0);
-						double rr = r + (i % 3) * 3.0;
+					boolean shrink = t > imp - 2.1f;
+					double r = shrink ? Math.max(1.8, 22.0 * (imp - t) / 2.1) : 34.0 * (1.0 - prog * 0.45);
+					for (int i = 0; i < 28; i++) {
+						double a = t * (shrink ? 14.0 : 5.5) + i * (Math.PI * 2.0 / 28.0);
+						double rr = r + (i % 3) * 4.0;
 						double px = cx + Math.cos(a) * rr;
-						double py = coreY + Math.sin(a * 2.0 + t * 4.0) * 6.0;
+						double py = coreY + Math.sin(a * 2.0 + t * 4.0) * 8.0;
 						double pz = cz + Math.sin(a) * rr;
-						client.world.addParticleClient(i % 3 == 0 ? ParticleTypes.END_ROD : ParticleTypes.REVERSE_PORTAL, px, py, pz, (cx - px) * 0.18, (coreY - py) * 0.18, (cz - pz) * 0.18);
+						client.world.addParticleClient(i % 3 == 0 ? ParticleTypes.END_ROD : ParticleTypes.REVERSE_PORTAL, px, py, pz, (cx - px) * 0.2, (coreY - py) * 0.2, (cz - pz) * 0.2);
 					}
 				}
 			}
@@ -363,11 +363,19 @@ public final class ClientStrikeState {
 				}
 			}
 			case SHRINE -> {
+				double sz = cz + 11.5;
+				if (t < 2.5f) {
+					for (int i = 0; i < 20; i++) {
+						double a = t * 5.0 + i * (Math.PI * 2.0 / 20.0);
+						double r = 2.0 + t * 18.0;
+						client.world.addParticleClient(i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.CAMPFIRE_COSY_SMOKE, cx + Math.cos(a) * r, cy + 0.5, sz + Math.sin(a) * r, Math.cos(a) * 0.35, 0.18, Math.sin(a) * 0.35);
+					}
+				}
 				for (int i = 0; i < 22; i++) {
 					double a = client.world.random.nextDouble() * Math.PI * 2.0;
-					double r = 10.0 + client.world.random.nextDouble() * 40.0;
-					double y = cy + client.world.random.nextDouble() * 26.0;
-					client.world.addParticleClient(i % 3 == 0 ? ParticleTypes.FLAME : ParticleTypes.CAMPFIRE_COSY_SMOKE, cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, 0.0, 0.16, 0.0);
+					double r = 8.0 + client.world.random.nextDouble() * 44.0;
+					double y = cy + client.world.random.nextDouble() * 32.0;
+					client.world.addParticleClient(i % 3 == 0 ? ParticleTypes.FLAME : ParticleTypes.CAMPFIRE_COSY_SMOKE, cx + Math.cos(a) * r, y, cz + Math.sin(a) * r, 0.0, 0.18, 0.0);
 				}
 			}
 		}

@@ -3,6 +3,7 @@ package dev.g1ax.client.mixin;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
 import dev.g1ax.client.ClientStrikeState;
 import dev.g1ax.client.G1axPostRenderer;
+import dev.g1ax.client.SukunaMeshRenderer;
 import net.minecraft.client.render.Camera;
 import net.minecraft.client.render.GameRenderer;
 import net.minecraft.client.render.RenderTickCounter;
@@ -40,7 +41,9 @@ public class GameRendererMixin {
 		boolean shouldRenderSky
 	) {
 		instance.render(allocator, tickCounter, renderBlockOutline, camera, positionMatrix, projectionMatrix, cullProjectionMatrix, fog, fogColor, shouldRenderSky);
-		G1axPostRenderer.render(camera, projectionMatrix, tickCounter.getTickProgress(true));
+		float tickDelta = tickCounter.getTickProgress(true);
+		SukunaMeshRenderer.render(camera, projectionMatrix, tickDelta);
+		G1axPostRenderer.render(camera, projectionMatrix, tickDelta);
 	}
 
 	@Inject(method = "renderHand", at = @At("HEAD"), cancellable = true)

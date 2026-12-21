@@ -49,7 +49,25 @@ public abstract class CameraMixin {
 					Vec3d cinePos;
 					Vec3d lookAt;
 
-					if (strike.type == StrikeType.TUNNEL) {
+					if (strike.type == StrikeType.SHRINE) {
+						if (st < 2.25f) {
+							float p = st / 2.25f;
+							cinePos = target.add(Math.sin(p * 1.1) * 18.0, 3.5 + p * 12.0, 56.0 - p * 10.0);
+							lookAt = target.add(0.0, 6.0 + p * 12.5, 14.5);
+						} else if (st < imp) {
+							float p = (st - 2.25f) / Math.max(imp - 2.25f, 0.1f);
+							cinePos = target.add(46.0 * signX * (1.0 - p * 0.22), 18.0 + p * 26.0, 66.0 + p * 18.0);
+							lookAt = target.add(0.0, 18.0, 6.0);
+						} else if (st < imp + 2.8f) {
+							float p = (st - imp) / 2.8f;
+							cinePos = target.add(-52.0 * signX + p * 104.0 * signX, 14.0 + Math.sin(p * 3.14) * 14.0, 72.0);
+							lookAt = target.add(0.0, 16.0, 2.0);
+						} else {
+							float post = st - (imp + 2.8f);
+							cinePos = target.add(-68.0 * signX, 48.0 + post * 8.0, 78.0 + post * 10.0);
+							lookAt = target.add(0.0, 14.0, 0.0);
+						}
+					} else if (strike.type == StrikeType.TUNNEL) {
 						if (st < imp) {
 							float p = Math.min(1.0f, st / Math.max(imp, 0.1f));
 							float fp = p * p;
@@ -96,8 +114,8 @@ public abstract class CameraMixin {
 								lookAt = target.lerp(meteor, 0.52);
 							}
 							case SINGULARITY -> {
-								Vec3d core = target.add(0.0, 18.0, 0.0);
-								cinePos = core.add((44.0 - p * 12.0) * signX, -10.0 + p * 6.0, (38.0 - p * 10.0) * signZ);
+								Vec3d core = target.add(0.0, 22.0, 0.0);
+								cinePos = core.add((56.0 - p * 20.0) * signX, -14.0 + p * 8.0, (46.0 - p * 14.0) * signZ);
 								lookAt = core;
 							}
 							case HELIOS -> {
@@ -121,8 +139,8 @@ public abstract class CameraMixin {
 						float p = Math.max(0.0f, (st - imp * 0.72f) / Math.max(imp * 0.28f + 1.4f, 0.1f));
 						double push = Math.max(0.0, st - imp) * 20.0;
 						if (strike.type == StrikeType.SINGULARITY) {
-							cinePos = target.add((48.0 + push * 1.4) * signX, 14.0 + p * 12.0, (44.0 + push * 1.2) * signZ);
-							lookAt = target.add(0.0, 16.0, 0.0);
+							cinePos = target.add((64.0 + push * 1.9) * signX, 20.0 + p * 18.0, (58.0 + push * 1.5) * signZ);
+							lookAt = target.add(0.0, 20.0, 0.0);
 						} else if (variant == 2) {
 							cinePos = target.add(bx * 26.0, 74.0 + push * 0.9, bz * 26.0);
 							lookAt = target.add(0.0, 8.0, 0.0);

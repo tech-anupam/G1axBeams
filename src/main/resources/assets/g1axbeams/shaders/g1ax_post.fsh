@@ -146,19 +146,19 @@ vec3 renderBlockTarget(vec3 col, vec3 startP, vec3 endP, vec3 rd, float sceneDis
 		col += vec3(1.0, 0.9, 0.42) * exp(-dLine * 0.45) * dashes * 1.55;
 	} else if (type == 1) {
 		float ang = atan(endP.z, endP.x);
-		float warpWave = sin(ang * 4.0 + d * 0.25 - t * 4.8);
-		float spiral = smoothstep(0.32, 0.0, abs(warpWave)) * smoothstep(rMax, 1.0, d);
-		float well = smoothstep(14.0, 0.0, d);
-		col = mix(col, col * 0.35, well * 0.75);
-		col += vec3(0.76, 0.3, 1.0) * (spiral * 1.2 + clamp(0.45 / max(abs(d - rMax), 0.1), 0.0, 2.2) * 0.75);
-		col += vec3(1.0, 0.78, 0.34) * smoothstep(0.2, 0.0, abs(sin(ang * 3.0 - d * 0.2 + t * 3.2))) * smoothstep(rMax, 2.0, d) * 0.75;
+		float warpWave = sin(ang * 4.0 + d * 0.2 - t * 4.5);
+		float spiral = smoothstep(0.28, 0.0, abs(warpWave)) * smoothstep(rMax, 2.0, d);
+		float innerShaft = clamp(0.65 / max(abs(d - 30.0), 0.12), 0.0, 2.6);
+		float outerRim = clamp(0.75 / max(abs(d - rMax), 0.14), 0.0, 2.8);
+		col += vec3(0.76, 0.3, 1.0) * (spiral * 0.95 + outerRim * 0.95);
+		col += vec3(1.0, 0.78, 0.34) * (innerShaft * 0.95 + smoothstep(0.18, 0.0, abs(sin(ang * 3.0 - d * 0.16 + t * 3.2))) * smoothstep(rMax, 4.0, d) * 0.6);
 
 		float tr = 0.0;
 		for (int i = 0; i < 36; i++) {
-			vec3 pt = startP + rd * tr - vec3(0.0, 4.0 + sin(t * 3.0) * 0.8, 0.0);
+			vec3 pt = startP + rd * tr - vec3(0.0, 6.0 + sin(t * 3.0) * 0.8, 0.0);
 			pt.xz = rot2(t * 2.5) * pt.xz;
 			pt.yz = rot2(t * 1.6) * pt.yz;
-			float sd = abs(sdOcta(pt, 2.8)) - 0.11;
+			float sd = abs(sdOcta(pt, 3.6)) - 0.13;
 			if (sd < 0.05 && tr < sceneDist) {
 				col = mix(col, vec3(1.0, 0.85, 0.42) * 2.0, 0.92);
 				break;
@@ -243,20 +243,15 @@ vec3 applyAim(vec3 original, vec2 uv, float depth) {
 
 	vec3 accent = vec3(1.0, 0.46, 0.1);
 	float rMax = 46.0;
-	if (uAimType == 1) { accent = vec3(0.75, 0.32, 1.0); rMax = 46.0; }
+	if (uAimType == 1) { accent = vec3(0.75, 0.32, 1.0); rMax = 64.0; }
 	if (uAimType == 2) { accent = vec3(1.0, 0.84, 0.2); rMax = 42.0; }
 	if (uAimType == 3) { accent = vec3(0.16, 0.96, 0.86); rMax = 40.0; }
 	if (uAimType == 4) { accent = vec3(0.24, 0.76, 1.0); rMax = 44.0; }
 	if (uAimType == 5) { accent = vec3(0.98, 0.44, 0.56); rMax = 34.0; }
-	if (uAimType == 6) { accent = vec3(0.86, 0.15, 0.18); rMax = 52.0; }
+	if (uAimType == 6) { accent = vec3(0.86, 0.15, 0.18); rMax = 56.0; }
 
 	vec3 col = original;
 	float sr = length(suv);
-	if (uAimType == 1) {
-		float warp = smoothstep(0.0, 0.4, t) * (0.015 / max(sr + 0.14, 0.14)) * smoothstep(0.85, 0.04, sr);
-		vec2 wUv = clamp(uv - normalize(c + vec2(1e-6)) * warp, 0.0, 1.0);
-		col = mix(col, texture(uDiffuse, wUv).rgb, 0.9);
-	}
 
 	if (uHasDepth > 0.5 && uAimHit > 0.5 && depth < 0.99999) {
 		col = renderBlockTarget(col, startP, endP, rd, sceneDist, accent, rMax, t, uAimType);
@@ -365,7 +360,12 @@ vec3 renderStarfall(vec3 original, vec2 uv, vec3 ro, vec3 endP, vec3 rd, float s
 	vec3 col = original;
 	if (t < imp) {
 		float prog = clamp(t / imp, 0.0, 1.0);
-		col = mix(col, col * vec3(0.5, 0.28, 0.2), prog * 0.72);
+		if (rd.y > 0.02) {
+			float skyCloud = fbm(vec2(rd.x * 3.2 + t * 0.35, rd.z * 3.2 - t * 0.25));
+			vec3 ashSky = mix(vec3(0.18, 0.04, 0.02), vec3(0.95, 0.32, 0.06), smoothstep(0.2, 0.8, skyCloud));
+			col = mix(col, ashSky, prog * smoothstep(0.02, 0.4, rd.y) * 0.72);
+		}
+		col = mix(col, col * vec3(0.55, 0.3, 0.2), prog * 0.65);
 		float fallT = clamp((t - 0.1) / max(imp - 0.1, 0.1), 0.0, 1.0);
 		vec3 meteorPos = mix(vec3(58.0, 145.0, -40.0), vec3(0.0, 2.0, 0.0), pow(fallT, 1.35));
 		vec3 trailDir = normalize(vec3(58.0, 145.0, -40.0));
@@ -436,21 +436,21 @@ vec3 renderStarfall(vec3 original, vec2 uv, vec3 ro, vec3 endP, vec3 rd, float s
 }
 
 vec3 renderSingularity(vec3 original, vec2 uv, vec3 ro, vec3 endP, vec3 rd, float sceneDist, float t, float imp) {
-	vec3 core = vec3(0.0, 18.0, 0.0);
-	vec3 violet = vec3(0.75, 0.24, 1.0);
+	vec3 core = vec3(0.0, 22.0, 0.0);
+	vec3 violet = vec3(0.78, 0.24, 1.0);
 	vec3 gold = vec3(1.0, 0.82, 0.34);
 	vec3 bone = vec3(0.98, 0.94, 1.0);
 	vec3 col = original;
 
 	if (t < imp) {
 		float prog = clamp(t / imp, 0.0, 1.0);
-		float shrinkStart = imp - 1.8;
+		float shrinkStart = imp - 2.1;
 		float holeR;
 		if (t < shrinkStart) {
-			holeR = mix(2.0, 11.2, smoothstep(0.0, 1.0, t / max(shrinkStart, 0.1)));
+			holeR = mix(2.5, 14.5, smoothstep(0.0, 1.0, t / max(shrinkStart, 0.1)));
 		} else {
-			float sp = (t - shrinkStart) / 1.8;
-			holeR = mix(11.2, 0.45, sp * sp);
+			float sp = (t - shrinkStart) / 2.1;
+			holeR = mix(14.5, 0.5, sp * sp);
 		}
 		float aspect = uResolution.x / max(uResolution.y, 1.0);
 		float wCore;
@@ -459,59 +459,69 @@ vec3 renderSingularity(vec3 original, vec2 uv, vec3 ro, vec3 endP, vec3 rd, floa
 			vec2 dUv = uv - coreUv;
 			vec2 sUv = vec2(dUv.x * aspect, dUv.y);
 			float sr = length(sUv);
-			float lens = (0.018 + 0.065 * prog) / max(sr * sr + 0.004, 0.004);
-			lens = min(lens, 0.22) * smoothstep(0.9, 0.04, sr);
+			float lens = (0.022 + 0.075 * prog) / max(sr * sr + 0.004, 0.004);
+			lens = min(lens, 0.25) * smoothstep(0.92, 0.04, sr);
 			vec2 warped = clamp(uv - normalize(dUv + vec2(1e-6)) * lens, 0.0, 1.0);
-			col = mix(col, texture(uDiffuse, warped).rgb, smoothstep(0.85, 0.04, sr));
-			float einstein = exp(-abs(sr - (0.16 * (holeR / 10.0) + 0.03)) * 34.0);
-			col += mix(violet, gold, 0.6) * einstein * 1.65;
+			col = mix(col, texture(uDiffuse, warped).rgb, smoothstep(0.88, 0.04, sr));
+			float einstein = exp(-abs(sr - (0.18 * (holeR / 11.0) + 0.03)) * 32.0);
+			col += mix(violet, gold, 0.65) * einstein * 1.9;
 		}
-		col *= mix(1.0, 0.28, prog);
+		col *= mix(1.0, 0.24, prog);
 		vec3 toC = core - ro;
 		float proj = clamp(dot(toC, rd), 0.0, sceneDist);
 		float dCore = length((ro + rd * proj) - core);
-		vec3 diskN = normalize(vec3(0.28, 0.9, -0.32));
-		float denom = dot(rd, diskN);
-		if (abs(denom) > 1e-4) {
-			float dt = dot(core - ro, diskN) / denom;
-			if (dt > 0.0 && dt < sceneDist) {
-				vec3 hp = ro + rd * dt - core;
-				float rr = length(hp);
-				float outerD = holeR * 4.8 + 4.0;
-				if (rr > holeR * 0.9 && rr < outerD) {
-					float ang = atan(hp.z, hp.x);
-					float spinRate = t >= shrinkStart ? 8.0 : 2.8;
-					float swirl = fbm(vec2(rr * 0.45 - t * spinRate, ang * 3.0 + t * 2.2));
-					float doppler = 0.35 + 0.65 * cos(ang + t * spinRate);
-					float band = smoothstep(outerD, holeR * 1.25, rr) * smoothstep(holeR * 0.85, holeR * 1.35, rr);
-					col += mix(violet, gold, doppler * 0.8 + 0.2) * (1.1 + 1.8 * swirl) * band * 1.95;
+		float jetProj = clamp(-dot(ro.xz, rd.xz) / max(dot(rd.xz, rd.xz), 1e-5), 0.0, sceneDist);
+		if (jetProj > 0.0) {
+			vec3 jp = ro + rd * jetProj - core;
+			float dJet = length(jp.xz);
+			float jetPulse = smoothstep(0.25, 0.95, prog) * (t >= shrinkStart ? 2.4 : 1.15);
+			float jetBeam = exp(-dJet * (0.45 - 0.12 * sin(jp.y * 0.25 - t * 18.0))) * smoothstep(140.0, 10.0, abs(jp.y));
+			col += mix(violet, bone, exp(-dJet * 0.9)) * jetBeam * jetPulse;
+		}
+		for (int dIdx = 0; dIdx < 2; dIdx++) {
+			vec3 diskN = dIdx == 0 ? normalize(vec3(0.28, 0.9, -0.32)) : normalize(vec3(-0.36, 0.72, 0.58));
+			float denom = dot(rd, diskN);
+			if (abs(denom) > 1e-4) {
+				float dt = dot(core - ro, diskN) / denom;
+				if (dt > 0.0 && dt < sceneDist) {
+					vec3 hp = ro + rd * dt - core;
+					float rr = length(hp);
+					float outerD = holeR * (dIdx == 0 ? 5.2 : 3.9) + 5.0;
+					if (rr > holeR * 0.88 && rr < outerD) {
+						float ang = atan(hp.z, hp.x);
+						float spinRate = (t >= shrinkStart ? 9.5 : 3.2) * (dIdx == 0 ? 1.0 : -1.35);
+						float swirl = fbm(vec2(rr * 0.42 - t * spinRate, ang * 3.0 + t * 2.4));
+						float doppler = 0.35 + 0.65 * cos(ang + t * spinRate);
+						float band = smoothstep(outerD, holeR * 1.2, rr) * smoothstep(holeR * 0.85, holeR * 1.35, rr);
+						col += mix(violet, gold, doppler * 0.8 + 0.2) * (1.2 + 1.9 * swirl) * band * (dIdx == 0 ? 2.1 : 1.35);
+					}
 				}
 			}
 		}
 		if (proj > 0.0 && proj < sceneDist) {
-			float halo = exp(-abs(dCore - holeR * 1.36) * 1.15);
-			float photon = exp(-abs(dCore - holeR * 1.14) * 1.7);
+			float halo = exp(-abs(dCore - holeR * 1.38) * 1.05);
+			float photon = exp(-abs(dCore - holeR * 1.14) * 1.6);
 			float bh = smoothstep(holeR + 0.25, holeR - 0.12, dCore);
 			col = mix(col, vec3(0.01, 0.0, 0.02), bh);
-			col += mix(gold, violet, 0.38) * (photon * 2.8 + halo * 1.45);
+			col += mix(gold, violet, 0.38) * (photon * 3.2 + halo * 1.75);
 		}
 	} else {
 		float post = t - imp;
-		float fade = clamp(1.0 - post / 4.8, 0.0, 1.0);
+		float fade = clamp(1.0 - post / 5.2, 0.0, 1.0);
 		float dG = length(endP.xz);
 		float ang = atan(endP.z, endP.x);
-		float jitterWave = sin(ang * 18.0 + post * 16.0) * 3.2 + cos(ang * 9.0 - post * 12.0) * 2.2;
-		float r1 = post * 38.0 + jitterWave;
-		float r2 = max(post - 0.3, 0.0) * 26.0 - jitterWave * 0.8;
-		float r3 = max(post - 0.65, 0.0) * 15.0;
-		float w1 = 6.2 / max(abs(dG - r1), 0.2);
-		float w2 = 4.6 / max(abs(dG - r2), 0.22);
-		float w3 = 3.2 / max(abs(dG - r3), 0.25);
-		float waveMask = smoothstep(3.2, 0.0, abs(dG - r1));
-		col = mix(col, vec3(0.05, 0.0, 0.09), fade * 0.45);
-		col += mix(violet, bone, waveMask * 0.85) * (clamp(w1 + w2 + w3, 0.0, 5.0) * 0.85 + waveMask * 1.8) * fade;
+		float jitterWave = sin(ang * 18.0 + post * 16.0) * 4.5 + cos(ang * 9.0 - post * 12.0) * 3.0;
+		float r1 = post * 52.0 + jitterWave;
+		float r2 = max(post - 0.3, 0.0) * 36.0 - jitterWave * 0.8;
+		float r3 = max(post - 0.65, 0.0) * 20.0;
+		float w1 = 7.4 / max(abs(dG - r1), 0.2);
+		float w2 = 5.4 / max(abs(dG - r2), 0.22);
+		float w3 = 3.8 / max(abs(dG - r3), 0.25);
+		float waveMask = smoothstep(3.8, 0.0, abs(dG - r1));
+		col = mix(col, vec3(0.04, 0.0, 0.08), fade * 0.48);
+		col += mix(violet, bone, waveMask * 0.85) * (clamp(w1 + w2 + w3, 0.0, 5.5) * 0.92 + waveMask * 2.1) * fade;
 
-		float airR = post * 38.0;
+		float airR = post * 52.0;
 		float b = dot(ro - core, rd);
 		float c = dot(ro - core, ro - core) - airR * airR;
 		float disc = b * b - c;
@@ -520,11 +530,11 @@ vec3 renderSingularity(vec3 original, vec2 uv, vec3 ro, vec3 endP, vec3 rd, floa
 			if (th > 0.0 && th < sceneDist) {
 				vec3 hp = ro + rd * th - core;
 				float fres = pow(max(1.0 - abs(dot(normalize(hp), -rd)), 0.0), 1.9);
-				float jag = 0.65 + 0.35 * sin(atan(hp.z, hp.x) * 16.0 + post * 22.0);
-				col += mix(violet, bone, fres) * fres * jag * fade * 2.6;
+				float jag = 0.6 + 0.4 * sin(atan(hp.z, hp.x) * 18.0 + post * 22.0);
+				col += mix(violet, bone, fres) * fres * jag * fade * 2.9;
 			}
 		}
-		float scareInvert = smoothstep(0.16, 0.0, post);
+		float scareInvert = smoothstep(0.18, 0.0, post);
 		if (scareInvert > 0.05) {
 			float lu = dot(col, vec3(0.299, 0.587, 0.114));
 			col = mix(col, vec3(step(0.36, lu)) * mix(violet, bone, 0.7), scareInvert);
@@ -540,10 +550,18 @@ vec3 renderChrono(vec3 original, vec3 ro, vec3 endP, vec3 rd, float sceneDist, f
 	float R = uStrikeRadius;
 	if (t < imp) {
 		float prog = clamp(t / imp, 0.0, 1.0);
+		if (rd.y > 0.02) {
+			float dial = smoothstep(0.05, 0.0, abs(sin(atan(rd.z, rd.x) * 6.0))) * smoothstep(0.02, 0.35, rd.y);
+			col = mix(col, mix(vec3(0.02, 0.14, 0.18), vec3(0.08, 0.48, 0.56), dial), smoothstep(0.0, 0.18, prog) * 0.62);
+		}
 		float domeR = R * smoothstep(0.0, 0.22, prog);
 		if (length(endP) < domeR) {
 			float gray = dot(col, vec3(0.299, 0.587, 0.114));
-			col = mix(col, vec3(gray) * vec3(0.6, 1.14, 1.24), 0.82);
+			col = mix(col, vec3(gray) * vec3(0.55, 1.18, 1.28), 0.84);
+			float gDist = length(endP.xz);
+			float clockHand1 = smoothstep(0.9, 0.0, abs(sin(atan(endP.z, endP.x) - 0.8)) * gDist) * step(gDist, domeR * 0.92);
+			float clockHand2 = smoothstep(0.65, 0.0, abs(sin(atan(endP.z, endP.x) + 1.2)) * gDist) * step(gDist, domeR * 0.62);
+			col += mix(teal, ice, 0.7) * (clockHand1 + clockHand2) * 0.55;
 		}
 		float b = dot(ro, rd);
 		float c = dot(ro, ro) - domeR * domeR;
@@ -586,7 +604,13 @@ vec3 renderChrono(vec3 original, vec3 ro, vec3 endP, vec3 rd, float sceneDist, f
 vec3 renderTempest(vec3 original, vec3 ro, vec3 endP, vec3 rd, float sceneDist, float t, float imp) {
 	vec3 blue = vec3(0.22, 0.74, 1.0);
 	vec3 white = vec3(0.92, 0.98, 1.0);
-	vec3 col = mix(original, original * vec3(0.42, 0.6, 0.94), smoothstep(0.0, 1.0, t) * 0.58 * (1.0 - smoothstep(imp, uStrikeDuration, t)));
+	vec3 col = mix(original, original * vec3(0.36, 0.54, 0.92), smoothstep(0.0, 1.0, t) * 0.64 * (1.0 - smoothstep(imp, uStrikeDuration, t)));
+	if (rd.y > 0.02) {
+		float sc = fbm(vec2(rd.x * 4.2 + t * 0.55, rd.z * 4.2 - t * 0.4));
+		float flashSheet = step(0.92, sin(t * 17.0) * cos(t * 7.3));
+		vec3 stormSky = mix(vec3(0.04, 0.08, 0.18), vec3(0.28, 0.56, 0.95) * (1.0 + flashSheet * 1.4), smoothstep(0.25, 0.78, sc));
+		col = mix(col, stormSky, smoothstep(0.0, 1.0, t) * (1.0 - smoothstep(imp, uStrikeDuration, t)) * smoothstep(0.02, 0.3, rd.y) * 0.78);
+	}
 	if (abs(rd.y) > 1e-4) {
 		float rt = (84.0 - ro.y) / rd.y;
 		if (rt > 0.0 && rt < sceneDist) {
@@ -672,16 +696,23 @@ vec3 renderCursedShrine(vec3 original, vec2 uv, vec3 ro, vec3 endP, vec3 rd, flo
 	float cloud = fbm(vec2(rd.x * 3.8 + t * 0.18, rd.z * 3.8 - t * 0.12));
 	vec3 col = original;
 	if (rd.y > 0.015) {
-		vec3 bloodSky = mix(vec3(0.05, 0.0, 0.01), redSky * 1.7, smoothstep(0.22, 0.76, cloud));
-		col = mix(col, bloodSky, active * smoothstep(0.015, 0.34, rd.y) * 0.9);
+		vec3 bloodSky = mix(vec3(0.05, 0.0, 0.01), redSky * 1.95, smoothstep(0.2, 0.74, cloud));
+		vec3 moonDir = normalize(vec3(0.0, 0.36, -1.0));
+		float moon = exp(-length(rd - moonDir) * 9.5);
+		float moonCore = smoothstep(0.11, 0.08, length(rd - moonDir));
+		bloodSky += vec3(1.0, 0.16, 0.18) * moon * 1.4 + vec3(1.0, 0.85, 0.78) * moonCore * 1.1;
+		col = mix(col, bloodSky, active * smoothstep(0.015, 0.32, rd.y) * 0.92);
 	} else {
 		float wave = fbm(endP.xz * 0.12 + vec2(t * 0.45, -t * 0.32));
-		vec3 mirrorTint = mix(vec3(0.02, 0.08, 0.14), tealPool * 1.45, wave);
-		col = mix(col, col * 0.5 + mirrorTint * 0.7, active * 0.65);
+		vec3 mirrorTint = mix(vec3(0.02, 0.08, 0.14), tealPool * 1.55, wave);
+		col = mix(col, col * 0.45 + mirrorTint * 0.75, active * 0.68);
 	}
 	float dG = length(endP.xz);
-	col += vec3(0.95, 0.12, 0.16) * clamp(0.65 / max(abs(dG - uStrikeRadius), 0.14), 0.0, 2.6) * active * 0.85;
-	col += vec3(0.9, 0.1, 0.12) * exp(-max(dG - 12.0, 0.0) * 0.1) * active * 0.38;
+	float dFeet = length(endP.xz - vec2(0.0, 14.5));
+	float spreadWave = clamp(4.8 / max(abs(dFeet - clamp((t - 0.18) * 28.0, 0.0, 66.0)), 0.18), 0.0, 3.8) * step(t, 3.0);
+	float rune = smoothstep(0.12, 0.0, abs(sin(atan(endP.z - 14.5, endP.x) * 8.0 + t * 2.0))) * step(dFeet, 24.0) * smoothstep(2.0, 8.0, dFeet) * step(t, 4.5);
+	col += vec3(1.0, 0.14, 0.18) * (clamp(0.75 / max(abs(dG - uStrikeRadius), 0.14), 0.0, 2.8) * 0.9 + spreadWave * 1.05 + rune * 0.9) * active;
+	col += vec3(0.95, 0.1, 0.12) * exp(-max(dG - 14.0, 0.0) * 0.085) * active * 0.46;
 
 	if (t >= imp && t < uStrikeDuration - 0.8) {
 		float st = floor(t * 18.0);

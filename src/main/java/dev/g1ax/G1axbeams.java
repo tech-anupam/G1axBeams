@@ -1,6 +1,7 @@
 package dev.g1ax;
 
 import dev.g1ax.command.G1axCommands;
+import dev.g1ax.entity.G1axEntities;
 import dev.g1ax.item.BeamDesignatorItem;
 import dev.g1ax.item.G1axItems;
 import dev.g1ax.net.CancelStrikesPayload;
@@ -31,6 +32,7 @@ public class G1axbeams implements ModInitializer {
 	@Override
 	public void onInitialize() {
 		G1axItems.initialize();
+		G1axEntities.initialize();
 
 		PayloadTypeRegistry.playC2S().register(FireStrikePayload.ID, FireStrikePayload.CODEC);
 		PayloadTypeRegistry.playS2C().register(SyncStrikePayload.ID, SyncStrikePayload.CODEC);

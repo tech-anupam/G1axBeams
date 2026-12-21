@@ -27,7 +27,7 @@ Drops a burning asteroid down to bedrock, leaving triple shockwaves and a glowin
 ![Asteroid Crash preview](docs/assets/previews/asteroid-crash.gif)
 
 ### <img src="docs/assets/icons/singularity.svg" width="22" alt=""/> Black Hole
-Pulls terrain and mobs into a crushing vortex before bursting outward into a deep void crater.
+Pulls up to 260 blocks and nearby mobs into a twin-disk vortex with polar jets before carving a 64-block void crater and dropping void loot vaults.
 
 ![Black Hole preview](docs/assets/previews/black-hole.gif)
 
@@ -47,7 +47,7 @@ Calls down five forked lightning shafts linked by basalt and soul-fire trenches.
 ![Storm Call preview](docs/assets/previews/storm-call.gif)
 
 ### <img src="docs/assets/icons/shrine.svg" width="22" alt=""/> Cursed Shrine
-Turns the sky blood red, raises a horned shrine with a moat, and shreds nearby hills with slashes.
+Summons a 3D Sukuna figure that spreads netherrack from his feet, raises the full cursed temple with loot chests and custom-enchanted gear, and spawns the Ryomen Sukuna boss.
 
 ![Cursed Shrine preview](docs/assets/previews/cursed-shrine.gif)
 
@@ -115,3 +115,7 @@ Launches a spinning 3D arrow that drills cleanly through solid ground into a dee
 - **Fabric API** 0.141.7+1.21.11 or newer
 
 Install G1axBeams and Fabric API on both client and server for multiplayer. Released under [CC0-1.0](LICENSE).
+
+## Credits
+
+This work is based on "sukuna" (https://sketchfab.com/3d-models/sukuna-c4525019ca9049738dd9b9e3f9d9e987) by Ammad (https://sketchfab.com/rammad806) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/).

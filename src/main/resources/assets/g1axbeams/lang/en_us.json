@@ -21,5 +21,6 @@
 	"death.attack.g1axbeams.chrono": "%1$s shattered inside frozen time",
 	"death.attack.g1axbeams.tempest": "%1$s was struck down by an orbital storm",
 	"death.attack.g1axbeams.tunnel": "%1$s was bored through by a tunnel arrow",
-	"death.attack.g1axbeams.shrine": "%1$s was shredded inside the cursed shrine"
+	"death.attack.g1axbeams.shrine": "%1$s was shredded inside the cursed shrine",
+	"entity.g1axbeams.sukuna_boss": "Ryomen Sukuna"
 }

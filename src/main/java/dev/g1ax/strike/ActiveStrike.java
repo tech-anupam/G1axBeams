@@ -25,6 +25,9 @@ public final class ActiveStrike {
 	public final Set<UUID> orbitingBlocks = new HashSet<>();
 	public int subStrikeMask = 0;
 	public boolean impactDone = false;
+	public int templePlaced = 0;
+	public boolean lootSpawned = false;
+	public boolean bossSpawned = false;
 
 	public ActiveStrike(int uid, StrikeType type, BlockPos origin, RegistryKey<World> dimension, int startTick, long seed, UUID owner, int lockedEntityId) {
 		this.uid = uid;

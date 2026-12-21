@@ -1,6 +1,9 @@
 package dev.g1ax.strike;
 
 import dev.g1ax.StrikeType;
+import dev.g1ax.entity.G1axBosses;
+import dev.g1ax.entity.G1axEntities;
+import dev.g1ax.entity.SukunaBossEntity;
 import dev.g1ax.net.CancelStrikesPayload;
 import dev.g1ax.net.SyncStrikePayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -104,6 +107,9 @@ public final class StrikeManager {
 		}
 
 		playInitialSound(world, type, strike.origin);
+		if (type == StrikeType.SHRINE || type == StrikeType.TEMPEST || type == StrikeType.SINGULARITY) {
+			world.setWeather(0, 320, true, true);
+		}
 		return strike;
 	}
 
@@ -179,7 +185,11 @@ public final class StrikeManager {
 
 	private static void tickStarfall(ServerWorld world, ActiveStrike strike, Vec3d center, int age) {
 		if (age == 30) {
-			world.playSound(null, center.x, center.y, center.z, SoundEvents.ITEM_ELYTRA_FLYING, SoundCategory.AMBIENT, 8.0f, 0.35f);
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ITEM_ELYTRA_FLYING, SoundCategory.AMBIENT, 8.0f, 0.25f);
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.HOSTILE, 9.0f, 0.35f);
+		}
+		if (age == 52) {
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_GHAST_SCREAM, SoundCategory.AMBIENT, 9.0f, 0.28f);
 		}
 		if (age >= 18 && age < strike.type.impactTick) {
 			double t = (age - 18.0) / (strike.type.impactTick - 18.0);
@@ -190,15 +200,19 @@ public final class StrikeManager {
 		}
 		if (!strike.impactDone && age >= strike.type.impactTick) {
 			strike.impactDone = true;
-			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.BLOCKS, 10.0f, 0.35f);
-			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.BLOCKS, 10.0f, 0.45f);
-			world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 2.0, center.z, 18, 14.0, 3.0, 14.0, 0.0);
-			world.spawnParticles(ParticleTypes.SONIC_BOOM, center.x, center.y + 3.0, center.z, 10, 8.0, 1.5, 8.0, 0.0);
-			world.spawnParticles(ParticleTypes.LAVA, center.x, center.y + 3.0, center.z, 130, 16.0, 7.0, 16.0, 0.55);
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.BLOCKS, 10.0f, 0.3f);
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.BLOCKS, 10.0f, 0.38f);
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_WITHER_DEATH, SoundCategory.HOSTILE, 9.0f, 0.42f);
+			world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, center.x, center.y + 2.0, center.z, 22, 16.0, 4.0, 16.0, 0.0);
+			world.spawnParticles(ParticleTypes.SONIC_BOOM, center.x, center.y + 3.0, center.z, 12, 10.0, 2.0, 10.0, 0.0);
+			world.spawnParticles(ParticleTypes.LAVA, center.x, center.y + 3.0, center.z, 160, 18.0, 8.0, 18.0, 0.65);
+			world.spawnParticles(ParticleTypes.ASH, center.x, center.y + 12.0, center.z, 120, 22.0, 12.0, 22.0, 0.15);
 			applyBlastDamage(world, strike, center, strike.type.radius + 14, 1500.0f, 3.0, 1.4);
 			if (destructive) {
 				carveStarfallCrater(world, strike);
+				StrikeLoot.spawnStrikeChests(world, StrikeType.STARFALL, strike.origin);
 			}
+			G1axBosses.spawnStrikeGuardians(world, StrikeType.STARFALL, center);
 		} else if (strike.impactDone && age < strike.type.impactTick + 75 && age % 3 == 0) {
 			world.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, center.x, center.y + 6.0, center.z, 24, 16.0, 9.0, 16.0, 0.11);
 			world.spawnParticles(ParticleTypes.FLAME, center.x, center.y + 3.0, center.z, 20, 18.0, 5.0, 18.0, 0.18);
@@ -206,20 +220,20 @@ public final class StrikeManager {
 	}
 
 	private static void tickSingularity(ServerWorld world, ActiveStrike strike, Vec3d center, int age) {
-		Vec3d core = center.add(0.0, 18.0, 0.0);
+		Vec3d core = center.add(0.0, 22.0, 0.0);
 		int imp = strike.type.impactTick;
-		int shrinkStart = imp - 36;
-		if (age >= 8 && age < imp) {
-			double strength = (age - 8.0) / Math.max(imp - 8.0, 1.0);
+		int shrinkStart = imp - 42;
+		if (age >= 6 && age < imp) {
+			double strength = (age - 6.0) / Math.max(imp - 6.0, 1.0);
 			boolean shrinking = age >= shrinkStart;
-			double shrinkP = shrinking ? (age - shrinkStart) / 36.0 : 0.0;
+			double shrinkP = shrinking ? (age - shrinkStart) / 42.0 : 0.0;
 
-			if (destructive && !shrinking && strike.orbitingBlocks.size() < 180) {
-				pullTerrainBlock(world, strike, center, core, 10.0 + strength * 36.0, 10);
+			if (destructive && !shrinking && strike.orbitingBlocks.size() < 260) {
+				pullTerrainBlock(world, strike, center, core, 10.0 + strength * 52.0, 22);
 			}
 
-			double targetOrbitR = shrinking ? Math.max(1.2, 16.0 * (1.0 - shrinkP)) : (18.0 - strength * 5.0);
-			double spinSpeed = shrinking ? 0.44 + shrinkP * 0.75 : 0.2 + strength * 0.28;
+			double targetOrbitR = shrinking ? Math.max(1.4, 22.0 * (1.0 - shrinkP)) : (24.0 - strength * 6.0);
+			double spinSpeed = shrinking ? 0.52 + shrinkP * 0.9 : 0.24 + strength * 0.34;
 
 			Iterator<UUID> bit = strike.orbitingBlocks.iterator();
 			while (bit.hasNext()) {
@@ -271,10 +285,16 @@ public final class StrikeManager {
 			}
 
 			if (age % 18 == 0) {
-				world.playSound(null, core.x, core.y, core.z, SoundEvents.BLOCK_RESPAWN_ANCHOR_AMBIENT, SoundCategory.AMBIENT, 7.0f, (float) (0.45 + strength * 1.15));
+				world.playSound(null, core.x, core.y, core.z, SoundEvents.BLOCK_RESPAWN_ANCHOR_AMBIENT, SoundCategory.AMBIENT, 8.0f, (float) (0.38 + strength * 1.1));
+				world.playSound(null, core.x, core.y, core.z, SoundEvents.ENTITY_WARDEN_HEARTBEAT, SoundCategory.AMBIENT, 8.0f, (float) (0.6 + strength * 0.7));
+			}
+			if (age % 28 == 0) {
+				world.playSound(null, core.x, core.y, core.z, SoundEvents.ENTITY_GHAST_SCREAM, SoundCategory.AMBIENT, 8.0f, (float) (0.24 + strength * 0.14));
+				world.spawnParticles(ParticleTypes.SOUL, core.x, core.y - 12.0, core.z, 32, 18.0, 8.0, 18.0, 0.18);
 			}
 			if (shrinking && age % 6 == 0) {
-				world.playSound(null, core.x, core.y, core.z, SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.AMBIENT, 8.0f, (float) (1.2 + shrinkP * 0.8));
+				world.playSound(null, core.x, core.y, core.z, SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.AMBIENT, 9.0f, (float) (1.1 + shrinkP * 0.9));
+				world.playSound(null, core.x, core.y, core.z, SoundEvents.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.AMBIENT, 5.0f, 0.45f);
 			}
 		}
 
@@ -289,7 +309,9 @@ public final class StrikeManager {
 			applyBlastDamage(world, strike, core, strike.type.radius + 18, 1200.0f, 3.8, 1.35);
 			if (destructive) {
 				carveSingularityCrater(world, strike, core);
+				StrikeLoot.spawnStrikeChests(world, StrikeType.SINGULARITY, strike.origin);
 			}
+			G1axBosses.spawnStrikeGuardians(world, StrikeType.SINGULARITY, center);
 		}
 	}
 
@@ -348,7 +370,12 @@ public final class StrikeManager {
 				world.spawnParticles(ParticleTypes.END_ROD, px, center.y + 2.0, pz, 3, 0.2, 4.0, 0.2, 0.08);
 				world.spawnParticles(ParticleTypes.FLAME, px, center.y + 1.0, pz, 2, 0.3, 0.3, 0.3, 0.03);
 			}
+			if (age % 24 == 0) {
+				world.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_BEACON_ACTIVATE, SoundCategory.AMBIENT, 7.0f, (float) (0.6 + t * 1.1));
+				world.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_AMETHYST_CLUSTER_STEP, SoundCategory.AMBIENT, 7.0f, (float) (0.5 + t * 1.3));
+			}
 			if (age == 48 || age == 74) {
+				world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.HOSTILE, 8.0f, 0.85f);
 				for (int i = 0; i < 4; i++) {
 					double a = age * 0.7 + i * (Math.PI / 2.0);
 					spawnBolt(world, center.x + Math.cos(a) * 18.0, center.y, center.z + Math.sin(a) * 18.0, true);
@@ -364,7 +391,9 @@ public final class StrikeManager {
 			applyBlastDamage(world, strike, center, strike.type.radius + 10, 1600.0f, 2.8, 1.5);
 			if (destructive) {
 				carveHeliosCrater(world, strike);
+				StrikeLoot.spawnStrikeChests(world, StrikeType.HELIOS, strike.origin);
 			}
+			G1axBosses.spawnStrikeGuardians(world, StrikeType.HELIOS, center);
 		}
 	}
 
@@ -395,8 +424,14 @@ public final class StrikeManager {
 					entity.velocityDirty = true;
 				}
 			}
-			if (age % 22 == 0) {
-				world.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, SoundCategory.AMBIENT, 6.0f, 0.85f + age * 0.008f);
+			if (age == 4) {
+				world.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_CONDUIT_DEACTIVATE, SoundCategory.AMBIENT, 9.0f, 0.35f);
+				world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.AMBIENT, 7.0f, 0.48f);
+			}
+			if (age % 20 == 0) {
+				world.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_AMETHYST_BLOCK_RESONATE, SoundCategory.AMBIENT, 6.0f, 0.85f + age * 0.005f);
+				world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_WARDEN_HEARTBEAT, SoundCategory.AMBIENT, 7.0f, 0.45f);
+				world.spawnParticles(ParticleTypes.SOUL, center.x, center.y + 4.0, center.z, 24, 18.0, 6.0, 18.0, 0.0);
 			}
 		}
 		if (!strike.impactDone && age >= strike.type.impactTick) {
@@ -409,6 +444,7 @@ public final class StrikeManager {
 			world.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, center.x, center.y + 4.0, center.z, 120, 14.0, 8.0, 14.0, 0.3);
 			if (destructive) {
 				carveChronoFloor(world, strike);
+				StrikeLoot.spawnStrikeChests(world, StrikeType.CHRONO, strike.origin);
 			}
 		}
 	}
@@ -443,6 +479,10 @@ public final class StrikeManager {
 			world.playSound(null, center.x, center.y, center.z, SoundEvents.ITEM_TRIDENT_THUNDER.value(), SoundCategory.WEATHER, 10.0f, 0.4f);
 			world.spawnParticles(ParticleTypes.ELECTRIC_SPARK, center.x, center.y + 4.0, center.z, 150, 18.0, 7.0, 18.0, 0.65);
 			applyBlastDamage(world, strike, center, strike.type.radius + 8, 900.0f, 3.0, 0.9);
+			if (destructive) {
+				StrikeLoot.spawnStrikeChests(world, StrikeType.TEMPEST, strike.origin);
+			}
+			G1axBosses.spawnStrikeGuardians(world, StrikeType.TEMPEST, center);
 		}
 	}
 
@@ -496,6 +536,7 @@ public final class StrikeManager {
 			}
 			if (age % 8 == 0) {
 				world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.BLOCKS, 7.0f, 0.65f + (float) dp * 0.45f);
+				world.playSound(null, tx, ty, tz, SoundEvents.ENTITY_WARDEN_DIG, SoundCategory.BLOCKS, 8.0f, 0.5f + (float) dp * 0.3f);
 				world.spawnParticles(ParticleTypes.LAVA, tx, ty, tz, 24, 3.0, 3.0, 3.0, 0.4);
 			}
 		}
@@ -507,6 +548,7 @@ public final class StrikeManager {
 			double ez = center.z - bz * 34.0;
 			Vec3d endPos = new Vec3d(ex, ey, ez);
 			world.playSound(null, ex, ey, ez, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.BLOCKS, 10.0f, 0.42f);
+			world.playSound(null, ex, ey, ez, SoundEvents.ENTITY_RAVAGER_ROAR, SoundCategory.HOSTILE, 9.0f, 0.38f);
 			applyBlastDamage(world, strike, endPos, 30.0, 1500.0f, 3.2, 1.4);
 			if (destructive) {
 				BlockPos chamber = BlockPos.ofFloored(ex, ey, ez);
@@ -531,33 +573,82 @@ public final class StrikeManager {
 						}
 					}
 				}
+				StrikeLoot.spawnStrikeChests(world, StrikeType.TUNNEL, chamber);
+				G1axBosses.spawnStrikeGuardians(world, StrikeType.TUNNEL, endPos);
 			}
 		}
 	}
 
 	private static void tickShrine(ServerWorld world, ActiveStrike strike, Vec3d center, int age) {
 		int imp = strike.type.impactTick;
-		if (destructive && age >= 10 && age <= 104 && age % 4 == 0) {
-			int layer = (age - 10) / 4;
-			buildShrineLayer(world, strike.origin, layer);
-			corruptShrineGround(world, strike.origin, 22 + layer * 2, strike.seed + layer * 53L);
-			if (layer % 3 == 0) {
-				world.playSound(null, center.x, center.y + layer, center.z, SoundEvents.BLOCK_ANVIL_PLACE, SoundCategory.BLOCKS, 7.0f, 0.45f + layer * 0.02f);
+		Vec3d sukunaPos = center.add(0.0, 0.5, 14.5);
+		if (age == 4) {
+			world.playSound(null, sukunaPos.x, sukunaPos.y, sukunaPos.z, SoundEvents.BLOCK_BELL_RESONATE, SoundCategory.AMBIENT, 10.0f, 0.3f);
+			world.playSound(null, sukunaPos.x, sukunaPos.y, sukunaPos.z, SoundEvents.ENTITY_WITHER_SPAWN, SoundCategory.AMBIENT, 10.0f, 0.36f);
+			world.playSound(null, sukunaPos.x, sukunaPos.y, sukunaPos.z, SoundEvents.ENTITY_ELDER_GUARDIAN_CURSE, SoundCategory.AMBIENT, 8.0f, 0.38f);
+		}
+		if (age == 22 || age == 58 || age == 96) {
+			world.playSound(null, sukunaPos.x, sukunaPos.y + 8.0, sukunaPos.z, SoundEvents.ENTITY_GHAST_SCREAM, SoundCategory.AMBIENT, 9.0f, 0.25f + age * 0.002f);
+			world.playSound(null, sukunaPos.x, sukunaPos.y + 4.0, sukunaPos.z, SoundEvents.ENTITY_EVOKER_PREPARE_SUMMON, SoundCategory.HOSTILE, 9.0f, 0.4f);
+		}
+		if (destructive && age >= 4 && age <= 52) {
+			int waveR = 3 + (age - 4) * 2;
+			if (age % 2 == 0) {
+				corruptShrineGround(world, strike.origin.add(0, 0, 14), Math.min(waveR, 64), strike.seed + age * 53L);
 			}
 		}
-		if (age == 10) {
-			world.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_BELL_RESONATE, SoundCategory.AMBIENT, 9.0f, 0.36f);
+		if (age >= 4 && age < 48) {
+			world.spawnParticles(ParticleTypes.FLAME, sukunaPos.x, sukunaPos.y + 1.0, sukunaPos.z, 24, 6.0, 0.8, 6.0, 0.1);
+			world.spawnParticles(ParticleTypes.SOUL, sukunaPos.x, sukunaPos.y + 4.0, sukunaPos.z, 18, 7.0, 5.0, 7.0, 0.12);
+			world.spawnParticles(ParticleTypes.CRIMSON_SPORE, sukunaPos.x, sukunaPos.y + 12.0, sukunaPos.z, 40, 10.0, 12.0, 10.0, 0.25);
+			world.spawnParticles(ParticleTypes.ASH, sukunaPos.x, sukunaPos.y + 16.0, sukunaPos.z, 36, 14.0, 10.0, 14.0, 0.15);
 		}
-		if (age >= imp && age <= strike.type.durationTicks - 20 && age % 5 == 0) {
-			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.BLOCKS, 8.0f, 1.4f);
-			applyBlastDamage(world, strike, center, strike.type.radius + 6, 360.0f, 1.1, 0.45);
-			if (destructive) {
-				carveShrineSlash(world, strike.origin, strike.seed + age * 137L, strike.type.radius);
+		if (destructive && age >= 45 && age < imp) {
+			int total = TempleStructureLoader.getBlockCount();
+			if (total > 0 && strike.templePlaced < total) {
+				int perTick = Math.max(90, (total / 84) + 1);
+				strike.templePlaced = TempleStructureLoader.placeRange(world, strike.origin, strike.templePlaced, perTick);
+			}
+			if (age % 8 == 0) {
+				world.playSound(null, center.x, center.y + 10.0, center.z, SoundEvents.BLOCK_ANVIL_PLACE, SoundCategory.BLOCKS, 8.0f, 0.38f + (age - 45) * 0.004f);
+				world.spawnParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, center.x, center.y + 8.0, center.z, 28, 18.0, 8.0, 18.0, 0.09);
+				world.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, center.x, center.y + 6.0, center.z, 18, 16.0, 6.0, 16.0, 0.12);
 			}
 		}
 		if (!strike.impactDone && age >= imp) {
 			strike.impactDone = true;
-			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.BLOCKS, 10.0f, 0.28f);
+			if (destructive) {
+				int total = TempleStructureLoader.getBlockCount();
+				if (total > 0 && strike.templePlaced < total) {
+					strike.templePlaced = TempleStructureLoader.placeRange(world, strike.origin, strike.templePlaced, total);
+				}
+				corruptShrineGround(world, strike.origin, strike.type.radius + 8, strike.seed + 999L);
+				if (!strike.lootSpawned) {
+					strike.lootSpawned = true;
+					StrikeLoot.spawnStrikeChests(world, StrikeType.SHRINE, strike.origin);
+				}
+			}
+			if (!strike.bossSpawned) {
+				strike.bossSpawned = true;
+				SukunaBossEntity boss = new SukunaBossEntity(G1axEntities.SUKUNA_BOSS, world);
+				boss.refreshPositionAndAngles(sukunaPos.x, strike.origin.getY() + 1.0, sukunaPos.z, 180.0f, 0.0f);
+				world.spawnEntity(boss);
+				G1axBosses.spawnStrikeGuardians(world, StrikeType.SHRINE, center);
+			}
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_GENERIC_EXPLODE.value(), SoundCategory.BLOCKS, 10.0f, 0.25f);
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_ENDER_DRAGON_GROWL, SoundCategory.HOSTILE, 10.0f, 0.35f);
+			world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, sukunaPos.x, sukunaPos.y + 4.0, sukunaPos.z, 18, 12.0, 6.0, 12.0, 0.0);
+			world.spawnParticles(ParticleTypes.SOUL, sukunaPos.x, sukunaPos.y + 10.0, sukunaPos.z, 80, 18.0, 12.0, 18.0, 0.3);
+		}
+		if (age >= imp && age <= strike.type.durationTicks - 20 && age % 5 == 0) {
+			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.BLOCKS, 8.0f, 1.4f);
+			if (age % 15 == 0) {
+				world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_GHAST_HURT, SoundCategory.AMBIENT, 8.0f, 0.32f);
+			}
+			applyBlastDamage(world, strike, center, strike.type.radius + 6, 360.0f, 1.1, 0.45);
+			if (destructive) {
+				carveShrineSlash(world, strike.origin, strike.seed + age * 137L, strike.type.radius);
+			}
 		}
 	}
 
@@ -662,7 +753,7 @@ public final class StrikeManager {
 	private static void corruptShrineGround(ServerWorld world, BlockPos o, int ringRadius, long seed) {
 		int minY = world.getBottomY() + 1;
 		Random rand = new Random(seed);
-		int inner = Math.max(22, ringRadius - 3);
+		int inner = Math.max(0, ringRadius - 5);
 		for (int dx = -ringRadius; dx <= ringRadius; dx++) {
 			for (int dz = -ringRadius; dz <= ringRadius; dz++) {
 				double d = Math.sqrt(dx * dx + dz * dz);
@@ -840,13 +931,13 @@ public final class StrikeManager {
 
 	private static void carveSingularityCrater(ServerWorld world, ActiveStrike strike, Vec3d core) {
 		BlockPos c = BlockPos.ofFloored(core);
-		int r = 36;
+		int r = 52;
 		int bottomVoid = world.getBottomY();
 		Random rand = new Random(strike.seed);
-		for (int dx = -20; dx <= 20; dx++) {
-			for (int dz = -20; dz <= 20; dz++) {
-				if (dx * dx + dz * dz <= 400) {
-					for (int y = c.getY() + 6; y >= bottomVoid; y--) {
+		for (int dx = -30; dx <= 30; dx++) {
+			for (int dz = -30; dz <= 30; dz++) {
+				if (dx * dx + dz * dz <= 900) {
+					for (int y = c.getY() + 18; y >= bottomVoid; y--) {
 						world.setBlockState(new BlockPos(c.getX() + dx, y, c.getZ() + dz), Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
 					}
 				}
@@ -867,9 +958,9 @@ public final class StrikeManager {
 					if (world.getBlockState(p).isAir()) {
 						continue;
 					}
-					if (d >= r - 1.5 && y > bottomVoid + 2) {
+					if (d >= r - 1.8 && y > bottomVoid + 2) {
 						float f = rand.nextFloat();
-						Block shell = f < 0.45 ? Blocks.OBSIDIAN : f < 0.8 ? Blocks.CRYING_OBSIDIAN : Blocks.AMETHYST_BLOCK;
+						Block shell = f < 0.4 ? Blocks.OBSIDIAN : f < 0.72 ? Blocks.CRYING_OBSIDIAN : (f < 0.9 ? Blocks.AMETHYST_BLOCK : Blocks.MAGMA_BLOCK);
 						world.setBlockState(p, shell.getDefaultState(), Block.NOTIFY_LISTENERS);
 					} else {
 						world.setBlockState(p, Blocks.AIR.getDefaultState(), Block.NOTIFY_LISTENERS);
@@ -877,12 +968,14 @@ public final class StrikeManager {
 				}
 			}
 		}
-		for (int i = 0; i < 12; i++) {
-			double a = i * (Math.PI / 6.0) + rand.nextDouble() * 0.2;
-			double rad = 10.0 + rand.nextDouble() * 10.0;
-			BlockPos sp = c.add((int) Math.round(Math.cos(a) * rad), (int) Math.round((rand.nextDouble() - 0.5) * 10.0), (int) Math.round(Math.sin(a) * rad));
-			if (sp.getY() > bottomVoid) {
-				world.setBlockState(sp, (i % 2 == 0 ? Blocks.AMETHYST_BLOCK : Blocks.CRYING_OBSIDIAN).getDefaultState(), Block.NOTIFY_LISTENERS);
+		for (int i = 0; i < 20; i++) {
+			double a = i * (Math.PI / 10.0) + rand.nextDouble() * 0.25;
+			double rad = 14.0 + rand.nextDouble() * 20.0;
+			BlockPos sp = c.add((int) Math.round(Math.cos(a) * rad), (int) Math.round((rand.nextDouble() - 0.5) * 16.0), (int) Math.round(Math.sin(a) * rad));
+			if (sp.getY() > bottomVoid + 2) {
+				Block mat = i % 3 == 0 ? Blocks.AMETHYST_BLOCK : (i % 2 == 0 ? Blocks.CRYING_OBSIDIAN : Blocks.OBSIDIAN);
+				world.setBlockState(sp, mat.getDefaultState(), Block.NOTIFY_LISTENERS);
+				world.setBlockState(sp.up(), Blocks.AMETHYST_CLUSTER.getDefaultState(), Block.NOTIFY_LISTENERS);
 			}
 		}
 	}
