@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "minecraft:gold_block",
+    "S": "minecraft:nether_star",
+    "B": "minecraft:blaze_rod",
+    "L": "minecraft:glowstone"
+  },
+  "pattern": [
+    " GL",
+    "BSG",
+    "B  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "g1axbeams:helios_lance"
+  }
+}

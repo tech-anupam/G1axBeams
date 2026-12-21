@@ -24,7 +24,6 @@ public final class G1axItems {
 	public static final BeamDesignatorItem HELIOS_LANCE = register(StrikeType.HELIOS);
 	public static final BeamDesignatorItem CHRONO_SPIRE = register(StrikeType.CHRONO);
 	public static final BeamDesignatorItem TEMPEST_RELAY = register(StrikeType.TEMPEST);
-	public static final BeamDesignatorItem ADAPTATION_WHEEL = register(StrikeType.ADAPTATION);
 	public static final BeamDesignatorItem TUNNEL_ARROW = register(StrikeType.TUNNEL);
 	public static final BeamDesignatorItem CURSED_SHRINE = register(StrikeType.SHRINE);
 
@@ -46,7 +45,7 @@ public final class G1axItems {
 		RegistryKey<Item> key = RegistryKey.of(RegistryKeys.ITEM, G1axbeams.id(type.itemName));
 		BeamDesignatorItem item = new BeamDesignatorItem(
 			type,
-			new Item.Settings().registryKey(key).rarity(Rarity.EPIC).maxCount(1)
+			new Item.Settings().registryKey(key).rarity(Rarity.EPIC).maxCount(1).maxDamage(type.maxUses)
 		);
 		Registry.register(Registries.ITEM, key, item);
 		BY_TYPE.put(type, item);

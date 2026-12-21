@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "N": "minecraft:nether_star",
+    "C": "minecraft:crying_obsidian",
+    "E": "minecraft:ender_eye",
+    "A": "minecraft:amethyst_shard"
+  },
+  "pattern": [
+    "CEC",
+    "ANA",
+    "CEC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "g1axbeams:event_horizon_lens"
+  }
+}

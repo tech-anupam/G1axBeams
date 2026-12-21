@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "R": "minecraft:red_nether_bricks",
+    "B": "minecraft:bone_block",
+    "S": "minecraft:nether_star",
+    "W": "minecraft:wither_skeleton_skull"
+  },
+  "pattern": [
+    "RWR",
+    "BSB",
+    "RBR"
+  ],
+  "result": {
+    "count": 1,
+    "id": "g1axbeams:cursed_shrine"
+  }
+}

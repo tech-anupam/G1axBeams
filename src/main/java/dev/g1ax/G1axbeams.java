@@ -15,6 +15,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.item.ItemStack;
 import net.minecraft.server.network.ServerPlayerEntity;
 import net.minecraft.server.world.ServerWorld;
+import net.minecraft.util.Hand;
 import net.minecraft.util.Identifier;
 
 public class G1axbeams implements ModInitializer {
@@ -35,10 +36,11 @@ public class G1axbeams implements ModInitializer {
 				BeamDesignatorItem item = G1axItems.BY_TYPE.get(type);
 				ItemStack main = player.getMainHandStack();
 				ItemStack off = player.getOffHandStack();
-				ItemStack match = main.isOf(item) ? main : (off.isOf(item) ? off : ItemStack.EMPTY);
-				if (match.isEmpty()) {
+				Hand hand = main.isOf(item) ? Hand.MAIN_HAND : (off.isOf(item) ? Hand.OFF_HAND : null);
+				if (hand == null) {
 					return;
 				}
+				ItemStack match = player.getStackInHand(hand);
 				if (player.getItemCooldownManager().isCoolingDown(match)) {
 					return;
 				}
@@ -46,6 +48,9 @@ public class G1axbeams implements ModInitializer {
 					return;
 				}
 				item.applyCooldown(player, match);
+				if (!player.getAbilities().creativeMode) {
+					match.damage(1, player, hand);
+				}
 				ServerWorld world = (ServerWorld) player.getEntityWorld();
 				StrikeManager.trigger(world, type, payload.targetPos(), player.getUuid());
 			});

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:crossbow",
+    "N": "minecraft:netherite_scrap",
+    "T": "minecraft:tnt",
+    "A": "minecraft:spectral_arrow"
+  },
+  "pattern": [
+    " TA",
+    "NTN",
+    "C  "
+  ],
+  "result": {
+    "count": 1,
+    "id": "g1axbeams:tunnel_arrow"
+  }
+}

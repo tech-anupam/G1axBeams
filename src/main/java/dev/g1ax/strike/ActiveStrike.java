@@ -18,6 +18,7 @@ public final class ActiveStrike {
 	public final long seed;
 	public final UUID owner;
 	public final Set<UUID> frozenEntities = new HashSet<>();
+	public final Set<UUID> orbitingBlocks = new HashSet<>();
 	public int subStrikeMask = 0;
 	public boolean impactDone = false;
 
@@ -34,14 +35,14 @@ public final class ActiveStrike {
 	public static double tempestOffsetX(long seed, int index) {
 		long h = mix(seed ^ (index * 0x9E3779B97F4A7C15L));
 		double angle = ((h & 0xFFFFL) / 65535.0) * Math.PI * 2.0;
-		double dist = index == 0 ? 0.0 : 8.0 + (((h >>> 16) & 0xFFFFL) / 65535.0) * 14.0;
+		double dist = index == 0 ? 0.0 : 12.0 + (((h >>> 16) & 0xFFFFL) / 65535.0) * 18.0;
 		return Math.cos(angle) * dist;
 	}
 
 	public static double tempestOffsetZ(long seed, int index) {
 		long h = mix(seed ^ (index * 0x9E3779B97F4A7C15L));
 		double angle = ((h & 0xFFFFL) / 65535.0) * Math.PI * 2.0;
-		double dist = index == 0 ? 0.0 : 8.0 + (((h >>> 16) & 0xFFFFL) / 65535.0) * 14.0;
+		double dist = index == 0 ? 0.0 : 12.0 + (((h >>> 16) & 0xFFFFL) / 65535.0) * 18.0;
 		return Math.sin(angle) * dist;
 	}
 

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "L": "minecraft:lightning_rod",
+    "H": "minecraft:heart_of_the_sea",
+    "C": "minecraft:copper_block",
+    "D": "minecraft:diamond"
+  },
+  "pattern": [
+    " L ",
+    "DHD",
+    "CLC"
+  ],
+  "result": {
+    "count": 1,
+    "id": "g1axbeams:tempest_relay"
+  }
+}

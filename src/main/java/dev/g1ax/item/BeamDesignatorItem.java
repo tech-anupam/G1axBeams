@@ -56,7 +56,9 @@ public class BeamDesignatorItem extends Item {
 
 	@Override
 	public void appendTooltip(ItemStack stack, TooltipContext context, TooltipDisplayComponent displayComponent, Consumer<Text> textConsumer, TooltipType type) {
+		int left = Math.max(0, stack.getMaxDamage() - stack.getDamage());
 		textConsumer.accept(Text.translatable("tooltip.g1axbeams." + strikeType.itemName).styled(style -> style.withColor(strikeType.accentRgb)));
+		textConsumer.accept(Text.literal("Uses: " + left + "/" + stack.getMaxDamage()).formatted(Formatting.GRAY));
 		textConsumer.accept(Text.translatable("tooltip.g1axbeams.controls").formatted(Formatting.DARK_GRAY));
 	}
 }

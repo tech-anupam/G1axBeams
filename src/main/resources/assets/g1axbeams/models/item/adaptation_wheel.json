@@ -1,6 +1,0 @@
-{
-	"parent": "minecraft:item/generated",
-	"textures": {
-		"layer0": "g1axbeams:item/adaptation_wheel"
-	}
-}

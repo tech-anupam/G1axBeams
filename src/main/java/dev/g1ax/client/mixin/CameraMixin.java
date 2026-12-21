@@ -38,7 +38,7 @@ public abstract class CameraMixin {
 			float dur = strike.type.durationTicks / 20.0f;
 			if (st < dur * 0.92f) {
 				Vec3d target = Vec3d.ofCenter(strike.origin);
-				if (pos.distanceTo(target) < 260.0) {
+				if (pos.distanceTo(target) < 280.0) {
 					int variant = Math.floorMod((int) (strike.seed ^ (strike.seed >>> 32)), 3);
 					double signX = variant == 1 ? -1.0 : 1.0;
 					double signZ = variant == 2 ? -1.0 : 1.0;
@@ -53,84 +53,87 @@ public abstract class CameraMixin {
 						if (st < imp) {
 							float p = Math.min(1.0f, st / Math.max(imp, 0.1f));
 							float fp = p * p;
-							Vec3d arrow = target.add(bx * 62.0 * (1.0 - fp), 78.0 * (1.0 - fp) + 1.0, bz * 62.0 * (1.0 - fp));
-							double side = variant == 2 ? -9.0 : 9.0;
-							cinePos = arrow.add(bx * 18.0 - bz * side, 7.5, bz * 18.0 + bx * side);
+							Vec3d arrow = target.add(bx * 68.0 * (1.0 - fp), 84.0 * (1.0 - fp) + 1.0, bz * 68.0 * (1.0 - fp));
+							double side = variant == 2 ? -10.0 : 10.0;
+							cinePos = arrow.add(bx * 20.0 - bz * side, 8.0, bz * 20.0 + bx * side);
 							lookAt = arrow;
-						} else if (st < imp + 4.8f) {
-							float dp = (st - imp) / 4.8f;
-							double depthY = Math.max(-52.0, -dp * 62.0);
-							Vec3d drill = target.add(-bx * dp * 28.0, depthY, -bz * dp * 28.0);
-							if (variant == 1) {
-								cinePos = drill.add(bx * 15.0 + bz * 6.0, 4.5, bz * 15.0 - bx * 6.0);
-							} else {
-								cinePos = drill.add(bx * 13.0, 8.5, bz * 13.0);
-							}
+						} else if (st < imp + 5.2f) {
+							float dp = (st - imp) / 5.2f;
+							double depthY = Math.max(-62.0, -dp * 72.0);
+							Vec3d drill = target.add(-bx * dp * 34.0, depthY, -bz * dp * 34.0);
+							cinePos = variant == 1
+								? drill.add(bx * 17.0 + bz * 7.0, 5.0, bz * 17.0 - bx * 7.0)
+								: drill.add(bx * 15.0, 9.5, bz * 15.0);
 							lookAt = drill;
 						} else {
-							float post = st - (imp + 4.8f);
-							cinePos = target.add(bx * (42.0 + post * 10.0), 28.0 + post * 6.0, bz * (42.0 + post * 10.0));
-							lookAt = target.add(0.0, -10.0, 0.0);
+							float post = st - (imp + 5.2f);
+							cinePos = target.add(bx * (48.0 + post * 12.0), 32.0 + post * 6.0, bz * (48.0 + post * 12.0));
+							lookAt = target.add(0.0, -14.0, 0.0);
 						}
 					} else if (st < imp * 0.3f) {
 						float p = st / Math.max(imp * 0.3f, 0.1f);
-						if (variant == 0) {
-							cinePos = target.add(-48.0 * signX + p * 8.0 * signX, 54.0 - p * 6.0, 58.0 * signZ - p * 8.0 * signZ);
+						if (strike.type == StrikeType.SHRINE) {
+							cinePos = target.add(0.0, 2.5 + p * 3.0, 38.0 - p * 4.0);
+							lookAt = target.add(0.0, 10.0, 0.0);
+						} else if (variant == 0) {
+							cinePos = target.add(-54.0 * signX + p * 10.0 * signX, 58.0 - p * 6.0, 66.0 * signZ - p * 8.0 * signZ);
+							lookAt = target.add(0.0, 10.0, 0.0);
 						} else if (variant == 1) {
-							cinePos = target.add(52.0 * signX, 12.0 + p * 36.0, -44.0 * signZ);
+							cinePos = target.add(58.0 * signX, 14.0 + p * 40.0, -50.0 * signZ);
+							lookAt = target.add(0.0, 10.0, 0.0);
 						} else {
-							cinePos = target.add(bx * 74.0, 68.0 - p * 12.0, bz * 74.0);
+							cinePos = target.add(bx * 82.0, 74.0 - p * 12.0, bz * 82.0);
+							lookAt = target.add(0.0, 10.0, 0.0);
 						}
-						lookAt = target.add(0.0, 8.0, 0.0);
 					} else if (st < imp * 0.72f) {
 						float p = (st - imp * 0.3f) / Math.max(imp * 0.42f, 0.1f);
 						switch (strike.type) {
 							case STARFALL -> {
 								float fallT = Math.max(0.0f, Math.min(1.0f, (st - 0.1f) / Math.max(imp - 0.1f, 0.1f)));
 								float fp = (float) Math.pow(fallT, 1.35);
-								Vec3d meteor = target.add(54.0 * (1.0 - fp), 132.0 * (1.0 - fp) + 2.0 * fp, -36.0 * (1.0 - fp));
-								cinePos = meteor.add(24.0 * signX, 10.0, 26.0 * signZ);
-								lookAt = target.lerp(meteor, 0.55);
+								Vec3d meteor = target.add(58.0 * (1.0 - fp), 145.0 * (1.0 - fp) + 2.0 * fp, -40.0 * (1.0 - fp));
+								cinePos = meteor.add(28.0 * signX, 12.0, 30.0 * signZ);
+								lookAt = target.lerp(meteor, 0.52);
 							}
 							case SINGULARITY -> {
-								Vec3d core = target.add(0.0, 11.0, 0.0);
-								cinePos = core.add((26.0 - p * 8.0) * signX, -7.0 + p * 4.0, (22.0 - p * 6.0) * signZ);
+								Vec3d core = target.add(0.0, 18.0, 0.0);
+								cinePos = core.add((44.0 - p * 12.0) * signX, -10.0 + p * 6.0, (38.0 - p * 10.0) * signZ);
 								lookAt = core;
 							}
 							case HELIOS -> {
-								cinePos = target.add(bx * (22.0 + p * 8.0), variant == 2 ? 12.0 + p * 26.0 : 74.0 - p * 32.0, bz * (22.0 + p * 8.0));
-								lookAt = target.add(0.0, 6.0, 0.0);
+								cinePos = target.add(bx * (28.0 + p * 10.0), variant == 2 ? 14.0 + p * 32.0 : 82.0 - p * 36.0, bz * (28.0 + p * 10.0));
+								lookAt = target.add(0.0, 8.0, 0.0);
 							}
 							case CHRONO -> {
-								cinePos = target.add(-30.0 * signX + p * 60.0 * signX, 8.0 + Math.sin(p * 3.14) * 5.0, 38.0 * signZ);
-								lookAt = target.add(0.0, 6.0, 0.0);
-							}
-							case ADAPTATION -> {
-								cinePos = target.add((28.0 - p * 10.0) * signX, variant == 1 ? 38.0 : 5.0, (28.0 - p * 6.0) * signZ);
-								lookAt = target.add(0.0, 26.0, 0.0);
+								cinePos = target.add(-38.0 * signX + p * 76.0 * signX, 10.0 + Math.sin(p * 3.14) * 6.0, 44.0 * signZ);
+								lookAt = target.add(0.0, 8.0, 0.0);
 							}
 							case SHRINE -> {
-								cinePos = target.add(0.0, 3.5 + p * 6.0, 32.0 - p * 6.0);
-								lookAt = target.add(0.0, 9.0, 0.0);
+								cinePos = target.add(26.0 * signX - p * 14.0 * signX, 6.0 + p * 14.0, 34.0 - p * 10.0);
+								lookAt = target.add(0.0, 12.0, 0.0);
 							}
 							default -> {
-								cinePos = target.add(-14.0 * signX + p * 28.0 * signX, 82.0, 44.0 * signZ);
+								cinePos = target.add(-18.0 * signX + p * 36.0 * signX, 90.0, 50.0 * signZ);
 								lookAt = target.add(0.0, 10.0, 0.0);
 							}
 						}
-					} else if (st < imp + 1.0f) {
-						float p = Math.max(0.0f, (st - imp * 0.72f) / Math.max(imp * 0.28f + 1.0f, 0.1f));
-						double push = Math.max(0.0, st - imp) * 14.0;
-						if (variant == 2) {
-							cinePos = target.add(bx * 18.0, 64.0 + push * 0.8, bz * 18.0);
+					} else if (st < imp + 1.4f) {
+						float p = Math.max(0.0f, (st - imp * 0.72f) / Math.max(imp * 0.28f + 1.4f, 0.1f));
+						double push = Math.max(0.0, st - imp) * 20.0;
+						if (strike.type == StrikeType.SINGULARITY) {
+							cinePos = target.add((48.0 + push * 1.4) * signX, 14.0 + p * 12.0, (44.0 + push * 1.2) * signZ);
+							lookAt = target.add(0.0, 16.0, 0.0);
+						} else if (variant == 2) {
+							cinePos = target.add(bx * 26.0, 74.0 + push * 0.9, bz * 26.0);
+							lookAt = target.add(0.0, 8.0, 0.0);
 						} else {
-							cinePos = target.add((36.0 + push) * signX, 5.5 + p * 4.5, (26.0 + push * 0.6) * signZ);
+							cinePos = target.add((42.0 + push) * signX, 7.0 + p * 5.0, (32.0 + push * 0.7) * signZ);
+							lookAt = target.add(0.0, strike.type == StrikeType.SHRINE ? 11.0 : 10.0, 0.0);
 						}
-						lookAt = target.add(0.0, strike.type == StrikeType.SINGULARITY ? 11.0 : strike.type == StrikeType.ADAPTATION ? 22.0 : strike.type == StrikeType.SHRINE ? 9.0 : 8.0, 0.0);
 					} else {
-						float post = st - (imp + 1.0f);
-						cinePos = target.add((-48.0 - post * 9.0) * signX, 40.0 + post * 7.5, (-56.0 - post * 9.0) * signZ);
-						lookAt = target.add(0.0, 12.0, 0.0);
+						float post = st - (imp + 1.4f);
+						cinePos = target.add((-56.0 - post * 12.0) * signX, 46.0 + post * 9.0, (-64.0 - post * 12.0) * signZ);
+						lookAt = target.add(0.0, strike.type == StrikeType.SHRINE ? 10.0 : 12.0, 0.0);
 					}
 
 					float blendIn = Math.min(1.0f, st / 0.25f);
@@ -156,8 +159,8 @@ public abstract class CameraMixin {
 		}
 
 		if (shake > 0.001f) {
-			float jYaw = (float) (Math.sin(t * 79.0) * 4.2 + Math.cos(t * 127.0) * 2.4) * shake;
-			float jPitch = (float) (Math.cos(t * 97.0) * 3.6 + Math.sin(t * 141.0) * 2.0) * shake;
+			float jYaw = (float) (Math.sin(t * 83.0) * 4.8 + Math.cos(t * 131.0) * 2.8) * shake;
+			float jPitch = (float) (Math.cos(t * 101.0) * 4.2 + Math.sin(t * 149.0) * 2.4) * shake;
 			setRotation(yaw + jYaw, Math.max(-90.0f, Math.min(90.0f, pitch + jPitch)));
 		}
 	}

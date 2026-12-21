@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "N": "minecraft:netherite_ingot",
+    "S": "minecraft:nether_star",
+    "F": "minecraft:fire_charge",
+    "O": "minecraft:obsidian"
+  },
+  "pattern": [
+    "OFO",
+    "FSF",
+    "ONO"
+  ],
+  "result": {
+    "count": 1,
+    "id": "g1axbeams:starfall_designator"
+  }
+}

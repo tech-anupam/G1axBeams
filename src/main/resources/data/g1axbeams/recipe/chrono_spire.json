@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:clock",
+    "I": "minecraft:blue_ice",
+    "Q": "minecraft:quartz_block",
+    "E": "minecraft:echo_shard"
+  },
+  "pattern": [
+    "QEQ",
+    "ICI",
+    "QEQ"
+  ],
+  "result": {
+    "count": 1,
+    "id": "g1axbeams:chrono_spire"
+  }
+}
