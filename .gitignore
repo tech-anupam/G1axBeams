@@ -43,4 +43,5 @@ replay_*.log
 orbital-railgun-main/
 
 # raw recordings
-docs/assets/*.mkv
+docs/assets/**/*.mkv
+docs/assets/recordings/
