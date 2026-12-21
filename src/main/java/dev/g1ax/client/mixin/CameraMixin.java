@@ -50,18 +50,22 @@ public abstract class CameraMixin {
 					Vec3d lookAt;
 
 					if (strike.type == StrikeType.SHRINE) {
-						if (st < 1.3f) {
-							float p = st / 1.3f;
-							cinePos = target.add(Math.sin(p * 1.2) * 14.0, 3.0 + p * 6.0, 48.0 - p * 8.0);
-							lookAt = target.add(0.0, 4.0 + p * 12.0, 14.5);
-						} else if (st < 2.9f) {
-							float p = (st - 1.3f) / 1.6f;
-							cinePos = target.add(24.0 * (1.0 - p * 0.4), 16.0 + p * 4.0, 46.0 + p * 12.0);
-							lookAt = target.add(0.0, 17.5, 11.5);
+						if (st < 1.4f) {
+							float p = st / 1.4f;
+							cinePos = target.add(Math.sin(p * 1.1) * 14.0, 2.8 + p * 6.5, 48.0 - p * 8.0);
+							lookAt = target.add(0.0, 4.0 + p * 12.5, 14.5);
+						} else if (st < 3.4f) {
+							float p = (st - 1.4f) / 2.0f;
+							double ang = 1.5708 - p * 1.25 * signX;
+							double rad = 50.0;
+							cinePos = target.add(Math.cos(ang) * rad, 12.0 + p * 12.0, Math.sin(ang) * rad + 6.0);
+							lookAt = target.add(0.0, 12.0 + p * 6.0, 6.0);
 						} else if (st < imp) {
-							float p = (st - 2.9f) / Math.max(imp - 2.9f, 0.1f);
-							cinePos = target.add(46.0 * signX * (1.0 - p * 0.3), 18.0 + p * 26.0, 68.0 + p * 16.0);
-							lookAt = target.add(0.0, 17.0, 4.0);
+							float p = (st - 3.4f) / Math.max(imp - 3.4f, 0.1f);
+							double ang = (1.5708 - 1.25 * signX) - p * 1.75 * signX;
+							double rad = 48.0 + p * 14.0;
+							cinePos = target.add(Math.cos(ang) * rad, 24.0 + p * 22.0, Math.sin(ang) * rad);
+							lookAt = target.add(0.0, 14.0 + p * 8.0, 0.0);
 						} else if (st < imp + 2.8f) {
 							float p = (st - imp) / 2.8f;
 							cinePos = target.add(-52.0 * signX + p * 104.0 * signX, 14.0 + Math.sin(p * 3.14) * 14.0, 74.0);

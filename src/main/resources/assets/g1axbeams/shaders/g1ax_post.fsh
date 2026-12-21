@@ -341,6 +341,8 @@ vec3 renderHelios(vec3 original, vec2 uv, vec3 ro, vec3 endP, vec3 rd, float sce
 	vec3 col = original;
 	if (t < imp) {
 		float prog = clamp(t / imp, 0.0, 1.0);
+		col = mix(col, col * vec3(1.16, 0.94, 0.62), prog * 0.42);
+		col += vec3(0.95, 0.68, 0.18) * exp(-abs(rd.y) * 10.0) * prog * 0.32;
 		if (rd.y > 0.05) {
 			vec3 eclDir = normalize(vec3(0.0, 0.65, -0.75));
 			float dSun = length(rd - eclDir);
@@ -389,9 +391,10 @@ vec3 renderStarfall(vec3 original, vec2 uv, vec3 ro, vec3 endP, vec3 rd, float s
 		vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);
 		float mp = clamp(t / 6.5, 0.0, 1.0);
 		float hitE = clamp((t - 3.6) / 2.9, 0.0, 1.0);
-		vec2 shakeOff = hitE > 0.0 ? vec2(sin(t * 62.0), cos(t * 53.0)) * 0.012 * hitE : vec2(0.0);
-		vec3 sRd = normalize(vec3(p + shakeOff, -1.25 - hitE * 0.35));
-		vec3 sRo = vec3(0.0, 0.0, 3.0 - hitE * 0.45);
+		vec2 shakeOff = hitE > 0.0 ? vec2(sin(t * 62.0), cos(t * 53.0)) * 0.014 * hitE : vec2(0.0);
+		vec2 pan = vec2(-0.18 * mp, -0.08 * mp) + vec2(0.12 * hitE, -0.14 * hitE);
+		vec3 sRd = normalize(vec3(p + shakeOff + pan, -1.2 - mp * 0.25 - hitE * 0.45));
+		vec3 sRo = vec3(0.25 * (1.0 - mp), 0.15 * (1.0 - mp), 3.1 - mp * 0.35 - hitE * 0.55);
 		float starCell = hash21(floor(uv * vec2(260.0, 150.0)));
 		float twinkle = 0.65 + 0.35 * sin(t * 9.0 + starCell * 90.0);
 		vec3 spaceCol = vec3(0.008, 0.01, 0.025) + vec3(step(0.996, starCell) * twinkle * vec3(0.9, 0.95, 1.0));
@@ -457,12 +460,13 @@ vec3 renderStarfall(vec3 original, vec2 uv, vec3 ro, vec3 endP, vec3 rd, float s
 	}
 	if (t < imp) {
 		float prog = clamp((t - 6.5) / max(imp - 6.5, 0.1), 0.0, 1.0);
+		col = mix(col, col * vec3(1.18, 0.64, 0.36), 0.38 + prog * 0.24);
+		col += mix(orange, red, 0.5) * exp(-abs(rd.y) * 8.0) * (0.3 + prog * 0.45);
 		if (rd.y > 0.02) {
 			float skyCloud = fbm(vec2(rd.x * 3.2 + t * 0.35, rd.z * 3.2 - t * 0.25));
 			vec3 ashSky = mix(vec3(0.18, 0.04, 0.02), vec3(0.95, 0.32, 0.06), smoothstep(0.2, 0.8, skyCloud));
 			col = mix(col, ashSky, (0.35 + prog * 0.65) * smoothstep(0.02, 0.4, rd.y) * 0.78);
 		}
-		col = mix(col, col * vec3(0.55, 0.3, 0.2), prog * 0.65);
 		float dGround = length(endP.xz);
 		col += mix(red, orange, 0.45) * clamp(0.6 / max(abs(dGround - uStrikeRadius), 0.16), 0.0, 2.4) * (0.4 + 0.6 * prog);
 		vec3 meteorPos = mix(vec3(68.0, 165.0, -48.0), vec3(0.0, 2.0, 0.0), pow(prog, 1.32));
@@ -494,6 +498,8 @@ vec3 renderStarfall(vec3 original, vec2 uv, vec3 ro, vec3 endP, vec3 rd, float s
 	} else {
 		float post = t - imp;
 		float fade = clamp(1.0 - post / 6.5, 0.0, 1.0);
+		col = mix(col, col * vec3(1.16, 0.72, 0.46), fade * 0.45);
+		col += orange * exp(-abs(rd.y) * 7.5) * fade * 0.38;
 		float dGround = length(endP.xz);
 		float w1 = 5.0 / max(abs(dGround - post * 32.0), 0.18);
 		float w2 = 3.8 / max(abs(dGround - max(post - 0.3, 0.0) * 22.0), 0.18);
@@ -806,6 +812,8 @@ vec3 renderCursedShrine(vec3 original, vec2 uv, vec3 ro, vec3 endP, vec3 rd, flo
 	vec3 tealPool = vec3(0.06, 0.4, 0.48);
 	float cloud = fbm(vec2(rd.x * 3.8 + t * 0.18, rd.z * 3.8 - t * 0.12));
 	vec3 col = original;
+	col = mix(col, col * vec3(1.18, 0.56, 0.58), active * 0.46);
+	col += vec3(0.86, 0.08, 0.12) * exp(-abs(rd.y) * 8.5) * active * 0.48;
 	if (rd.y > 0.015) {
 		vec3 bloodSky = mix(vec3(0.05, 0.0, 0.01), redSky * 1.95, smoothstep(0.2, 0.74, cloud));
 		vec3 moonDir = normalize(vec3(0.0, 0.36, -1.0));
