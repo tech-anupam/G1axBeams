@@ -47,7 +47,7 @@ public final class StrikeManager {
 				continue;
 			}
 			int age = now - strike.startTick;
-			if (age >= 16 && age < strike.type.impactTick) {
+			if (age >= 2 && age < strike.type.impactTick) {
 				double r = strike.type.radius;
 				if (strike.origin.getSquaredDistance(pos) <= r * r) {
 					return true;
@@ -67,7 +67,7 @@ public final class StrikeManager {
 				continue;
 			}
 			int age = now - strike.startTick;
-			if (age >= 16 && age < strike.type.impactTick) {
+			if (age >= 2 && age < strike.type.impactTick) {
 				if (entity instanceof FallingBlockEntity && strike.orbitingBlocks.contains(entity.getUuid()) && age < 44) {
 					return false;
 				}
@@ -240,19 +240,34 @@ public final class StrikeManager {
 				fb.velocityDirty = true;
 			}
 
+			RegistryEntry<DamageType> holeEntry = world.getRegistryManager().getOrThrow(RegistryKeys.DAMAGE_TYPE).getOrThrow(strike.type.damageKey);
+			DamageSource holeSource = new DamageSource(holeEntry);
 			double pullRadius = strike.type.radius + 20.0;
 			List<Entity> entities = world.getOtherEntities(null, Box.of(core, pullRadius * 2.0, pullRadius * 2.0, pullRadius * 2.0), e -> !(e instanceof PlayerEntity p && p.isSpectator()) && !(e instanceof FallingBlockEntity && strike.orbitingBlocks.contains(e.getUuid())));
 			for (Entity entity : entities) {
 				Vec3d delta = core.subtract(entity.getEntityPos());
-				double dist = Math.max(delta.length(), 1.5);
+				double dist = Math.max(delta.length(), 0.8);
 				if (dist > pullRadius) {
 					continue;
 				}
 				Vec3d radial = delta.multiply(1.0 / dist);
 				Vec3d tangent = new Vec3d(-radial.z, 0.14, radial.x);
-				double mag = (0.08 + 0.34 * strength) * Math.min(22.0 / dist, 2.8);
-				entity.addVelocity(radial.multiply(mag).add(tangent.multiply(mag * 0.78)));
+				double mag = (0.14 + 0.42 * strength) * Math.min(26.0 / dist, 3.2);
+				entity.addVelocity(radial.multiply(mag).add(tangent.multiply(mag * 0.65)));
+				if (dist < 10.0) {
+					entity.setVelocity(entity.getVelocity().multiply(0.84));
+				}
+				entity.fallDistance = 0.0f;
 				entity.velocityDirty = true;
+				if (entity instanceof LivingEntity living && !(living instanceof PlayerEntity p && p.isCreative())) {
+					if (dist <= 7.5 && age % 5 == 0) {
+						living.timeUntilRegen = 0;
+						living.damage(world, holeSource, 260.0f);
+					} else if (dist <= 18.0 && age % 10 == 0) {
+						living.timeUntilRegen = 0;
+						living.damage(world, holeSource, 32.0f);
+					}
+				}
 			}
 
 			if (age % 18 == 0) {
@@ -271,7 +286,7 @@ public final class StrikeManager {
 			world.spawnParticles(ParticleTypes.EXPLOSION_EMITTER, core.x, core.y, core.z, 24, 10.0, 10.0, 10.0, 0.0);
 			world.spawnParticles(ParticleTypes.END_ROD, core.x, core.y, core.z, 180, 6.0, 6.0, 6.0, 1.1);
 			releaseOrbitingBlocks(world, strike, core, 3.1, 1.2);
-			applyBlastDamage(world, strike, core, strike.type.radius + 18, 180.0f, 3.8, 1.35);
+			applyBlastDamage(world, strike, core, strike.type.radius + 18, 1200.0f, 3.8, 1.35);
 			if (destructive) {
 				carveSingularityCrater(world, strike, core);
 			}
@@ -355,7 +370,7 @@ public final class StrikeManager {
 
 	private static void tickChrono(ServerWorld world, ActiveStrike strike, Vec3d center, int age) {
 		int radius = strike.type.radius;
-		if (age >= 16 && age < strike.type.impactTick) {
+		if (age >= 2 && age < strike.type.impactTick) {
 			if (destructive && age % 4 == 0 && strike.orbitingBlocks.size() < 28) {
 				pullTerrainBlock(world, strike, center, center.add(0.0, 10.0, 0.0), radius * 0.85, 1);
 			}
@@ -368,12 +383,14 @@ public final class StrikeManager {
 					fb.velocityDirty = true;
 				}
 			}
-			List<Entity> inside = world.getOtherEntities(null, Box.of(center, radius * 2.0, radius * 2.0, radius * 2.0), e -> !(e instanceof PlayerEntity p && p.isSpectator()) && !(e instanceof FallingBlockEntity && strike.orbitingBlocks.contains(e.getUuid())));
+			List<Entity> inside = world.getOtherEntities(null, Box.of(center, radius * 2.0, radius * 2.0, radius * 2.0), e -> !(e instanceof PlayerEntity) && !(e instanceof FallingBlockEntity && strike.orbitingBlocks.contains(e.getUuid())));
 			for (Entity entity : inside) {
 				if (entity.getEntityPos().squaredDistanceTo(center) <= radius * radius) {
 					if (strike.frozenEntities.add(entity.getUuid())) {
+						strike.frozenVelocities.put(entity.getUuid(), entity.getVelocity());
 						entity.setNoGravity(true);
 					}
+					entity.fallDistance = 0.0f;
 					entity.setVelocity(Vec3d.ZERO);
 					entity.velocityDirty = true;
 				}
@@ -385,12 +402,11 @@ public final class StrikeManager {
 		if (!strike.impactDone && age >= strike.type.impactTick) {
 			strike.impactDone = true;
 			releaseFrozen(world, strike);
-			releaseOrbitingBlocks(world, strike, center, 2.2, 1.1);
+			releaseOrbitingBlocks(world, strike, center, 1.2, 0.55);
 			world.playSound(null, center.x, center.y, center.z, SoundEvents.BLOCK_GLASS_BREAK, SoundCategory.BLOCKS, 10.0f, 0.45f);
 			world.playSound(null, center.x, center.y, center.z, SoundEvents.ENTITY_WARDEN_SONIC_BOOM, SoundCategory.BLOCKS, 9.0f, 1.3f);
 			world.spawnParticles(ParticleTypes.SNOWFLAKE, center.x, center.y + 5.0, center.z, 160, 18.0, 10.0, 18.0, 0.45);
 			world.spawnParticles(ParticleTypes.SOUL_FIRE_FLAME, center.x, center.y + 4.0, center.z, 120, 14.0, 8.0, 14.0, 0.3);
-			applyBlastDamage(world, strike, center, radius + 8, 0.0f, 2.2, 0.85);
 			if (destructive) {
 				carveChronoFloor(world, strike);
 			}
@@ -710,9 +726,16 @@ public final class StrikeManager {
 			Entity entity = world.getEntity(id);
 			if (entity != null) {
 				entity.setNoGravity(false);
+				entity.fallDistance = 0.0f;
+				Vec3d saved = strike.frozenVelocities.get(id);
+				if (saved != null) {
+					entity.setVelocity(saved);
+					entity.velocityDirty = true;
+				}
 			}
 		}
 		strike.frozenEntities.clear();
+		strike.frozenVelocities.clear();
 	}
 
 	private static void spawnBolt(ServerWorld world, double x, double y, double z, boolean cosmetic) {
@@ -979,7 +1002,7 @@ public final class StrikeManager {
 				int sx = o.getX() + (int) Math.round(Math.cos(a) * (14.0 + step * 0.72));
 				int sz = o.getZ() + (int) Math.round(Math.sin(a) * (14.0 + step * 0.72));
 				BlockPos sp = new BlockPos(sx, o.getY() + step, sz);
-				if (!world.getBlockState(sp).isOf(Blocks.BEDROCK)) {
+				if (!world.getBlockState(sp).isOf(Blocks.BEDROCK) && world.getOtherEntities(null, new Box(sp).expand(0.6), e -> e instanceof LivingEntity).isEmpty()) {
 					Block mat = step % 4 == 0 ? Blocks.SEA_LANTERN : (step % 2 == 0 ? Blocks.BLUE_ICE : Blocks.QUARTZ_BLOCK);
 					world.setBlockState(sp, mat.getDefaultState(), Block.NOTIFY_LISTENERS);
 					world.setBlockState(sp.down(), Blocks.PACKED_ICE.getDefaultState(), Block.NOTIFY_LISTENERS);

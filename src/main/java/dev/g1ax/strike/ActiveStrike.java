@@ -5,7 +5,9 @@ import net.minecraft.registry.RegistryKey;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
 
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 
@@ -19,6 +21,7 @@ public final class ActiveStrike {
 	public final UUID owner;
 	public final int lockedEntityId;
 	public final Set<UUID> frozenEntities = new HashSet<>();
+	public final Map<UUID, net.minecraft.util.math.Vec3d> frozenVelocities = new HashMap<>();
 	public final Set<UUID> orbitingBlocks = new HashSet<>();
 	public int subStrikeMask = 0;
 	public boolean impactDone = false;

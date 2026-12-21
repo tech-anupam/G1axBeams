@@ -456,7 +456,7 @@ public final class ClientStrikeState {
 			if (s.type != StrikeType.CHRONO || s.dimension != dim) {
 				continue;
 			}
-			if (s.ageTicks >= 16 && s.ageTicks < s.type.impactTick) {
+			if (s.ageTicks >= 2 && s.ageTicks < s.type.impactTick) {
 				if (entity instanceof FallingBlockEntity && s.ageTicks < 44) {
 					return false;
 				}
