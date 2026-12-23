@@ -1,62 +1,43 @@
-<p align="center">
-  <img src="docs/assets/branding/banner.svg" alt="G1axBeams" width="100%"/>
-</p>
+# G1axBeams
 
-<p align="center">
-  <img src="docs/assets/branding/badge-mc.svg" alt="Minecraft 1.21.11"/>
-  <img src="docs/assets/branding/badge-loader.svg" alt="Fabric"/>
-  <img src="docs/assets/branding/badge-items.svg" alt="7 Strikes"/>
-  <img src="docs/assets/branding/badge-mp.svg" alt="Multiplayer"/>
-  <img src="docs/assets/branding/badge-license.svg" alt="CC0-1.0 License"/>
-</p>
+[![Download Modrinth](https://img.shields.io/badge/Download-Modrinth-20120b?style=for-the-badge&logo=modrinth)](https://modrinth.com/mod/g1axbeams)
+[![Minecraft Version](https://img.shields.io/badge/Minecraft-1.21.11-brightgreen?style=for-the-badge)](https://modrinth.com/mod/g1axbeams)
+[![Mod Loader](https://img.shields.io/badge/Loader-Fabric-blue?style=for-the-badge)](https://fabricmc.net)
+[![License](https://img.shields.io/badge/License-CC0--1.0-yellow?style=for-the-badge)](https://github.com/tech-anupam/G1axBeams/blob/main/LICENSE)
 
-<p align="center">
-  G1axBeams adds seven craftable superweapons for Minecraft 1.21.11 (Fabric), working in singleplayer and multiplayer.<br/>
-  <strong>Hold Right-Click</strong> to aim or lock onto a target, <strong>Left-Click</strong> to fire.
-</p>
+Seven craftable superweapons with orbital strikes and atmospheric beams for Minecraft 1.21.11. **Hold Right-Click** to aim or lock onto a target, **Left-Click** to fire. Works in singleplayer and multiplayer.
 
-<p align="center">
-  <img src="docs/assets/branding/divider.svg" alt="" width="100%"/>
-</p>
+[Download on Modrinth](https://modrinth.com/mod/g1axbeams) • [Source Code](https://github.com/tech-anupam/G1axBeams) • [Report Issues](https://github.com/tech-anupam/G1axBeams/issues)
 
 ## Preview
 
-### <img src="docs/assets/icons/starfall.svg" width="22" alt=""/> Asteroid Crash
-Drops a burning asteroid down to bedrock, leaving triple shockwaves and a glowing magma core.
+### Asteroid Crash
 
 ![Asteroid Crash preview](docs/assets/previews/asteroid-crash.gif)
 
-### <img src="docs/assets/icons/singularity.svg" width="22" alt=""/> Black Hole
-Pulls up to 260 blocks and nearby mobs into a twin-disk vortex with polar jets before carving a 64-block void crater and dropping void loot vaults.
+### Black Hole
 
 ![Black Hole preview](docs/assets/previews/black-hole.gif)
 
-### <img src="docs/assets/icons/helios.svg" width="22" alt=""/> Solar Beam
-Fires a triple-helix beam to the void, raising six golden obelisks and glowing sun-ray trenches.
+### Solar Beam
 
 ![Solar Beam preview](docs/assets/previews/solar-beam.gif)
 
-### <img src="docs/assets/icons/chrono.svg" width="22" alt=""/> Time Stop
-Freezes mobs, projectiles, water, lava, and blocks with zero damage, then shatters into crystal spires.
+### Time Stop
 
 ![Time Stop preview](docs/assets/previews/time-stop.gif)
 
-### <img src="docs/assets/icons/tempest.svg" width="22" alt=""/> Storm Call
-Calls down five forked lightning shafts linked by basalt and soul-fire trenches.
+### Storm Call
 
 ![Storm Call preview](docs/assets/previews/storm-call.gif)
 
-### <img src="docs/assets/icons/shrine.svg" width="22" alt=""/> Cursed Shrine
-Summons a 3D Sukuna figure that spreads netherrack from his feet, raises the full cursed temple with loot chests and custom-enchanted gear, and spawns the Ryomen Sukuna boss.
+### Cursed Shrine
 
 ![Cursed Shrine preview](docs/assets/previews/cursed-shrine.gif)
 
-### <img src="docs/assets/icons/tunnel.svg" width="22" alt=""/> Tunnel Arrow
-Launches a spinning 3D arrow that drills cleanly through solid ground into a deep magma chamber.
+### Tunnel Arrow
 
-<p align="center">
-  <img src="docs/assets/branding/divider.svg" alt="" width="100%"/>
-</p>
+![Tunnel Arrow preview](docs/assets/previews/tunnel-arrow.gif)
 
 ## Recipes
 
@@ -85,19 +66,15 @@ Launches a spinning 3D arrow that drills cleanly through solid ground into a dee
 
 ![Storm Call recipe](docs/assets/recipes/storm-call.png)
 
-### Tunnel Arrow
-2x TNT, 2x Netherite Scrap, 1x Spectral Arrow, 1x Crossbow
-
-![Tunnel Arrow recipe](docs/assets/recipes/tunnel-arrow.png)
-
 ### Cursed Shrine
 4x Red Nether Bricks, 3x Bone Block, 1x Wither Skeleton Skull, 1x Nether Star
 
 ![Cursed Shrine recipe](docs/assets/recipes/cursed-shrine.png)
 
-<p align="center">
-  <img src="docs/assets/branding/divider.svg" alt="" width="100%"/>
-</p>
+### Tunnel Arrow
+2x TNT, 2x Netherite Scrap, 1x Spectral Arrow, 1x Crossbow
+
+![Tunnel Arrow recipe](docs/assets/recipes/tunnel-arrow.png)
 
 ## Commands
 
