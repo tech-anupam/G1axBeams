@@ -13,68 +13,68 @@ Seven craftable superweapons with orbital strikes and atmospheric beams for Mine
 
 ### Asteroid Crash
 
-![Asteroid Crash preview](docs/assets/previews/asteroid-crash.gif)
+![Asteroid Crash](https://cdn.modrinth.com/data/mHiAcmi7/images/b0cc88be16b934a3676361cb1f1b9516b3e404e4.gif)
 
 ### Black Hole
 
-![Black Hole preview](docs/assets/previews/black-hole.gif)
-
-### Solar Beam
-
-![Solar Beam preview](docs/assets/previews/solar-beam.gif)
-
-### Time Stop
-
-![Time Stop preview](docs/assets/previews/time-stop.gif)
+![Black Hole](https://cdn.modrinth.com/data/mHiAcmi7/images/0164953248caa7bec16680f56b901702a72b3450.gif)
 
 ### Storm Call
 
-![Storm Call preview](docs/assets/previews/storm-call.gif)
+![Storm Call](https://cdn.modrinth.com/data/mHiAcmi7/images/1689b13c1473c8fb6899ab51db37a8b3a4780b89.gif)
 
-### Cursed Shrine
+### Cursed Shrine (Sukuna)
 
-![Cursed Shrine preview](docs/assets/previews/cursed-shrine.gif)
+![Cursed Shrine (Sukuna)](https://cdn.modrinth.com/data/mHiAcmi7/images/eca01427b290af2dae793107e79fd5286e918547.gif)
+
+### Solar Beam
+
+![Solar Beam](https://cdn.modrinth.com/data/mHiAcmi7/images/926476cfaf613fe27b72fcdbc5a9574e339063d2.gif)
 
 ### Tunnel Arrow
 
-![Tunnel Arrow preview](docs/assets/previews/tunnel-arrow.gif)
+![Tunnel Arrow](https://cdn.modrinth.com/data/mHiAcmi7/images/4b142917e697199e17fa56eb2a8d46eefe84ffb2.gif)
+
+### Time Stop
+
+![Time Stop](https://cdn.modrinth.com/data/mHiAcmi7/images/128f064d8e0b650184b559cb540ab8670954e05b.gif)
 
 ## Recipes
 
 ### Asteroid Crash
 4x Obsidian, 3x Fire Charge, 1x Nether Star, 1x Netherite Ingot
 
-![Asteroid Crash recipe](docs/assets/recipes/asteroid-crash.png)
+![Asteroid Crash recipe](https://raw.githubusercontent.com/tech-anupam/G1axBeams/main/docs/assets/recipes/asteroid-crash.png)
 
 ### Black Hole
 4x Crying Obsidian, 2x Eye of Ender, 2x Amethyst Shard, 1x Nether Star
 
-![Black Hole recipe](docs/assets/recipes/black-hole.png)
+![Black Hole recipe](https://raw.githubusercontent.com/tech-anupam/G1axBeams/main/docs/assets/recipes/black-hole.png)
 
 ### Solar Beam
 2x Gold Block, 2x Blaze Rod, 1x Glowstone, 1x Nether Star
 
-![Solar Beam recipe](docs/assets/recipes/solar-beam.png)
+![Solar Beam recipe](https://raw.githubusercontent.com/tech-anupam/G1axBeams/main/docs/assets/recipes/solar-beam.png)
 
 ### Time Stop
 4x Quartz Block, 2x Echo Shard, 2x Blue Ice, 1x Clock
 
-![Time Stop recipe](docs/assets/recipes/time-stop.png)
+![Time Stop recipe](https://raw.githubusercontent.com/tech-anupam/G1axBeams/main/docs/assets/recipes/time-stop.png)
 
 ### Storm Call
 2x Lightning Rod, 2x Diamond, 2x Copper Block, 1x Heart of the Sea
 
-![Storm Call recipe](docs/assets/recipes/storm-call.png)
+![Storm Call recipe](https://raw.githubusercontent.com/tech-anupam/G1axBeams/main/docs/assets/recipes/storm-call.png)
 
 ### Cursed Shrine
 4x Red Nether Bricks, 3x Bone Block, 1x Wither Skeleton Skull, 1x Nether Star
 
-![Cursed Shrine recipe](docs/assets/recipes/cursed-shrine.png)
+![Cursed Shrine recipe](https://raw.githubusercontent.com/tech-anupam/G1axBeams/main/docs/assets/recipes/cursed-shrine.png)
 
 ### Tunnel Arrow
 2x TNT, 2x Netherite Scrap, 1x Spectral Arrow, 1x Crossbow
 
-![Tunnel Arrow recipe](docs/assets/recipes/tunnel-arrow.png)
+![Tunnel Arrow recipe](https://raw.githubusercontent.com/tech-anupam/G1axBeams/main/docs/assets/recipes/tunnel-arrow.png)
 
 ## Commands
 
